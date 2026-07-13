@@ -42,5 +42,5 @@ class Relationship(BaseModel):
 class KnowledgeGraphExtraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    entities: list[Entity] = Field(default_factory=list)
-    relationships: list[Relationship] = Field(default_factory=list)
+    entities: list[Entity] = Field(default_factory=list, max_length=12)
+    relationships: list[Relationship] = Field(default_factory=list, max_length=15)

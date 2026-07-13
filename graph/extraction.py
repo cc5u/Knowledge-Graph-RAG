@@ -20,6 +20,10 @@ copied from the chunk. Never format entity names as UPPER_SNAKE_CASE.
 Every relationship source and target must exactly match an entity name in entities.
 Use entity types: CONCEPT, PERSON, METHOD, EQUATION, DATASET, ORGANIZATION,
 LOCATION, EVENT, or OTHER. Use concise UPPER_SNAKE_CASE relationship labels.
+Prioritize the knowledge needed to understand the course material. Return at most
+12 important entities and at most 15 well-supported relationships; omit incidental
+names, slide furniture, and weak or redundant connections. Keep descriptions and
+relationship evidence concise.
 Return JSON matching the supplied schema and no other text."""
 
 
@@ -82,7 +86,7 @@ def extract_chunk(client: Client, model: str, chunk: dict[str, Any]) -> dict[str
         ],
         format=KnowledgeGraphExtraction.model_json_schema(),
         think=False,
-        options={"temperature": 0, "num_predict": 2048},
+        options={"temperature": 0, "num_predict": 1200},
     )
     parsed = KnowledgeGraphExtraction.model_validate_json(response.message.content)
     parsed = _validate_endpoints(parsed)

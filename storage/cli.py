@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+from .neo4j_store import Neo4jStore, load_extraction_records
+
+
+def _add_connection_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--uri",
+        default=os.getenv("NEO4J_URI", "neo4j://localhost:7687"),
+    )
+    parser.add_argument(
+        "--username",
+        default=os.getenv("NEO4J_USERNAME", "neo4j"),
+    )
+    parser.add_argument(
+        "--password",
+        default=os.getenv("NEO4J_PASSWORD"),
+        help="Defaults to the NEO4J_PASSWORD environment variable.",
+    )
+    parser.add_argument(
+        "--database",
+        default=os.getenv("NEO4J_DATABASE", "neo4j"),
+    )
+
+
+def build_argument_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Manage the local Neo4j knowledge graph.")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    insert_parser = subparsers.add_parser("insert", help="Upsert extracted JSONL into Neo4j.")
+    insert_parser.add_argument("extraction_jsonl", type=Path)
+    insert_parser.add_argument("--batch-size", type=int, default=100)
+    _add_connection_arguments(insert_parser)
+
+    stats_parser = subparsers.add_parser("stats", help="Show graph record counts.")
+    _add_connection_arguments(stats_parser)
+    return parser
+
+
+def main() -> None:
+    args = build_argument_parser().parse_args()
+    if not args.password:
+        raise SystemExit(
+            "Neo4j password is required. Set NEO4J_PASSWORD or pass --password."
+        )
+
+    with Neo4jStore(args.uri, args.username, args.password, args.database) as store:
+        if args.command == "insert":
+            records = load_extraction_records(args.extraction_jsonl)
+            result = store.insert_records(records, args.batch_size)
+            result = {"records_read": len(records), **result}
+        else:
+            result = store.stats()
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

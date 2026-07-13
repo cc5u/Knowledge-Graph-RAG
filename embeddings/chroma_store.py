@@ -100,6 +100,13 @@ def query_collection(
 
     model = create_embedding_model(model_name)
     collection = get_collection(database_path, collection_name)
+    if collection.count() == 0:
+        return {
+            "ids": [[]],
+            "documents": [[]],
+            "metadatas": [[]],
+            "distances": [[]],
+        }
     query_vector = model.encode(
         [f"{QUERY_INSTRUCTION}{query}"],
         normalize_embeddings=True,

@@ -20,8 +20,12 @@ data/raw/*
 data/processed/*
 data/chroma/*
 data/extractions/*
+data/neo4j/*
+data/retrieval/*
 
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !data/chroma/.gitkeep
 !data/extractions/.gitkeep
+!data/neo4j/.gitkeep
+!data/retrieval/.gitkeep

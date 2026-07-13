@@ -13,3 +13,4 @@ dependencies:
       - ollama
       - chromadb
       - sentence-transformers
+      - neo4j
