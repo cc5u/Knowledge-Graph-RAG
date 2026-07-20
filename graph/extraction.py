@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import hashlib
 import re
 from pathlib import Path
 from typing import Any
@@ -9,6 +8,7 @@ from typing import Any
 from ollama import Client
 
 from embeddings.chroma_store import load_chunks
+from .naming import entity_id, normalize_entity_name
 from .schema import KnowledgeGraphExtraction
 
 
@@ -30,16 +30,6 @@ Return JSON matching the supplied schema and no other text."""
 def _relation_label(value: str) -> str:
     label = re.sub(r"[^A-Za-z0-9]+", "_", value.strip()).strip("_").upper()
     return label or "RELATED_TO"
-
-
-def _normalized_name(value: str) -> str:
-    return " ".join(re.findall(r"[a-z0-9]+", value.casefold()))
-
-
-def _entity_id(name: str) -> str:
-    normalized = _normalized_name(name)
-    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
-    return f"entity_{digest}"
 
 
 def _completed_chunk_ids(output_path: Path) -> set[str]:
@@ -91,13 +81,13 @@ def extract_chunk(client: Client, model: str, chunk: dict[str, Any]) -> dict[str
     parsed = KnowledgeGraphExtraction.model_validate_json(response.message.content)
     parsed = _validate_endpoints(parsed)
     entity_ids = {
-        entity.name: _entity_id(entity.name)
+        entity.name: entity_id(entity.name)
         for entity in parsed.entities
     }
     entities = [
         {
             "id": entity_ids[entity.name],
-            "normalized_name": _normalized_name(entity.name),
+            "normalized_name": normalize_entity_name(entity.name),
             **entity.model_dump(),
         }
         for entity in parsed.entities

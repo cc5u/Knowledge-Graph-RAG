@@ -1,9 +1,8 @@
 from graph.extraction import (
-    _entity_id,
-    _normalized_name,
     _relation_label,
     _validate_endpoints,
 )
+from graph.naming import entity_id, normalize_entity_name
 from graph.schema import Entity, KnowledgeGraphExtraction, Relationship
 
 
@@ -12,8 +11,8 @@ def test_relation_label_normalization() -> None:
 
 
 def test_entity_ids_normalize_case_and_punctuation() -> None:
-    assert _normalized_name("  Self-Attention ") == "self attention"
-    assert _entity_id("Self-Attention") == _entity_id("self attention")
+    assert normalize_entity_name("  Self-Attention ") == "self attention"
+    assert entity_id("Self-Attention") == entity_id("self attention")
 
 
 def test_invalid_relationship_endpoints_are_removed() -> None:

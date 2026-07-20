@@ -34,6 +34,7 @@ MERGE (node:Entity {id: entity.id})
 SET node.name = entity.name,
     node.normalized_name = entity.normalized_name,
     node.type = entity.type,
+    node.aliases = coalesce(entity.aliases, []),
     node.description = CASE
         WHEN entity.description <> '' THEN entity.description
         ELSE coalesce(node.description, '')
@@ -167,6 +168,46 @@ class Neo4jStore:
                 database_=self.database,
             )
         return self.stats()
+
+    def replace_documents(self, document_ids: list[str]) -> None:
+        """Remove selected indexed documents and graph facts before a clean upsert."""
+
+        if not document_ids:
+            return
+        chunk_records, _, _ = self.driver.execute_query(
+            """
+            MATCH (document:Document)-[:CONTAINS]->(chunk:Chunk)
+            WHERE document.id IN $document_ids
+            RETURN collect(DISTINCT chunk.id) AS chunk_ids
+            """,
+            document_ids=document_ids,
+            database_=self.database,
+        )
+        chunk_ids = list(chunk_records[0]["chunk_ids"]) if chunk_records else []
+        if chunk_ids:
+            self.driver.execute_query(
+                "MATCH ()-[edge:RELATED]->() "
+                "WHERE edge.chunk_id IN $chunk_ids DELETE edge",
+                chunk_ids=chunk_ids,
+                database_=self.database,
+            )
+            self.driver.execute_query(
+                "MATCH (chunk:Chunk) WHERE chunk.id IN $chunk_ids DETACH DELETE chunk",
+                chunk_ids=chunk_ids,
+                database_=self.database,
+            )
+        self.driver.execute_query(
+            "MATCH (document:Document) WHERE document.id IN $document_ids "
+            "DETACH DELETE document",
+            document_ids=document_ids,
+            database_=self.database,
+        )
+        self.driver.execute_query(
+            "MATCH (entity:Entity) "
+            "WHERE NOT (entity)<-[:MENTIONS]-() AND NOT (entity)-[:RELATED]-() "
+            "DELETE entity",
+            database_=self.database,
+        )
 
     def stats(self) -> dict[str, int]:
         records, _, _ = self.driver.execute_query(

@@ -35,6 +35,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
     insert_parser = subparsers.add_parser("insert", help="Upsert extracted JSONL into Neo4j.")
     insert_parser.add_argument("extraction_jsonl", type=Path)
     insert_parser.add_argument("--batch-size", type=int, default=100)
+    insert_parser.add_argument(
+        "--replace-documents",
+        action="store_true",
+        help="Delete the input documents' previous graph records before inserting.",
+    )
     _add_connection_arguments(insert_parser)
 
     stats_parser = subparsers.add_parser("stats", help="Show graph record counts.")
@@ -52,6 +57,10 @@ def main() -> None:
     with Neo4jStore(args.uri, args.username, args.password, args.database) as store:
         if args.command == "insert":
             records = load_extraction_records(args.extraction_jsonl)
+            if args.replace_documents:
+                store.replace_documents(
+                    sorted({record["document_id"] for record in records})
+                )
             result = store.insert_records(records, args.batch_size)
             result = {"records_read": len(records), **result}
         else:

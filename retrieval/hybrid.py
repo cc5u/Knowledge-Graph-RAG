@@ -6,6 +6,7 @@ from typing import Any
 
 from embeddings.chroma_store import DEFAULT_MODEL, query_collection
 from storage.neo4j_store import Neo4jStore
+from .rerank import DEFAULT_WEIGHTS, rerank_relationships
 
 
 def _first_list(result: dict[str, Any], key: str) -> list[Any]:
@@ -61,6 +62,7 @@ def hybrid_retrieve(
     vector_results: int = 5,
     graph_hops: int = 1,
     relationship_limit: int = 100,
+    rerank_weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Retrieve semantic chunks, then expand their graph anchor entities."""
 
@@ -78,6 +80,11 @@ def hybrid_retrieve(
         graph_hops,
         relationship_limit,
     )
+    graph["relationships"] = rerank_relationships(
+        query,
+        graph["relationships"],
+        rerank_weights,
+    )
     return {
         "query": query,
         "settings": {
@@ -86,7 +93,34 @@ def hybrid_retrieve(
             "vector_results": vector_results,
             "graph_hops": graph_hops,
             "relationship_limit": relationship_limit,
+            "rerank_weights": rerank_weights or DEFAULT_WEIGHTS,
         },
         "vector_hits": vector_hits,
         "graph": graph,
+    }
+
+
+def vector_retrieve(
+    query: str,
+    database_path: Path = Path("data/chroma"),
+    collection_name: str = "course_materials",
+    model_name: str = DEFAULT_MODEL,
+    vector_results: int = 5,
+) -> dict[str, Any]:
+    raw_result = query_collection(
+        database_path,
+        collection_name,
+        query,
+        model_name,
+        vector_results,
+    )
+    return {
+        "query": query,
+        "settings": {
+            "collection": collection_name,
+            "embedding_model": model_name,
+            "vector_results": vector_results,
+        },
+        "vector_hits": format_vector_hits(raw_result),
+        "graph": {"anchor_entities": [], "relationships": []},
     }

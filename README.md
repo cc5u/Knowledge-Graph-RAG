@@ -129,10 +129,25 @@ Successful records are flushed after every chunk. If a run stops, the default
 resume mode skips completed chunk IDs. Use `--no-resume` only when intentionally
 rebuilding the output file.
 
-## 5. Insert into Neo4j
+## 5. Resolve entity aliases
 
 ```bash
-python -m storage.cli insert data/extractions/CH0.knowledge.jsonl
+python -m graph.resolve_cli \
+  data/extractions/CH0.knowledge.jsonl \
+  data/extractions/CH0.resolved.jsonl \
+  --aliases config/entity_aliases.json
+```
+
+Resolution applies explicit project aliases such as `VAE` and `Variational AEs`
+to the canonical `Variational Autoencoder`. It also permits automatic acronym
+merges only when exactly one type-compatible expansion exists. Ambiguous
+acronyms are reported and left separate.
+
+## 6. Insert into Neo4j
+
+```bash
+python -m storage.cli insert data/extractions/CH0.resolved.jsonl \
+  --replace-documents
 python -m storage.cli stats
 ```
 
@@ -147,7 +162,7 @@ The semantic label such as `USES`, `INSTRUCTS`, or `BASED_ON` is stored in the
 `relation` property. Keeping one physical `RELATED` edge type makes ingestion and
 bounded traversal predictable while retaining the extracted relationship meaning.
 
-## 6. Run hybrid retrieval
+## 7. Run hybrid retrieval
 
 ```bash
 python -m retrieval.cli \
@@ -163,12 +178,70 @@ The retriever performs these operations:
 2. Retrieve the closest source chunks from ChromaDB.
 3. Use the returned chunk IDs to find their `MENTIONS` entities in Neo4j.
 4. Expand those entities over one or two `RELATED` hops.
-5. Return chunk text, cosine distances, graph relationships, evidence, and PDF
-   page provenance as JSON.
+5. Rerank graph facts using vector rank, graph distance, lexical query relevance,
+   and evidence quality.
+6. Return chunk text, cosine distances, graph relationships, score components,
+   evidence, and PDF page provenance as JSON.
 
 Use `--graph-hops 2` only for questions that genuinely need multi-hop context;
 one hop is faster and usually produces less noise. Add `--output path.json` to
 save a retrieval result.
+
+## 8. Generate grounded answers
+
+```bash
+python -m generation.cli \
+  "What operation connects self-attention with masked decoding to context-aware language models, and how?" \
+  --mode hybrid \
+  --collection ece1508_course_materials \
+  --graph-hops 2 \
+  --output data/retrieval/grounded-answer.json
+```
+
+The generator sends only the selected chunks and reranked graph facts to local
+`qwen3:8b`. It requires page citations, supports an explicit insufficient-evidence
+response, and validates every returned filename, chunk ID, and page against the
+actual context. Valid inline citations are recovered when the model omits the
+structured citation array.
+
+Use `--mode vector` with the same question to run the vector-only baseline.
+
+## 9. Evaluate vector RAG against GraphRAG
+
+The benchmark contains direct factual, semantic, single-hop, and genuine
+cross-chunk multi-hop questions:
+
+```bash
+python -m evaluation.cli \
+  --collection ece1508_course_materials \
+  --per-category 1
+```
+
+Remove `--per-category 1` to run all questions. The runner measures judged
+accuracy and faithfulness, vector recall, graph-expanded source recall, required
+term recall, token F1, citation validity, latency, and context size. It writes:
+
+- `data/evaluation/evaluation_report.json`
+- `data/evaluation/evaluation_metrics.csv`
+
+The local LLM judge sees only the reference answer and retrieved context. Use
+`--no-judge` for deterministic proxy metrics when a faster run is preferable.
+
+The latest four-question smoke benchmark, with one question per category, gave:
+
+| Metric | Vector RAG | Hybrid GraphRAG |
+|---|---:|---:|
+| Judged accuracy | 1.000 | 1.000 |
+| Judged faithfulness | 1.000 | 1.000 |
+| Expanded source recall | 0.875 | 1.000 |
+| Citation validity | 1.000 | 1.000 |
+| Mean latency | 6.90 s | 21.31 s |
+| Mean context size | 877 tokens | 1,570 tokens |
+
+The multi-hop question is the differentiator: vector search retrieved one of two
+gold chunks, while graph expansion recovered the second. This is only a smoke
+benchmark; draw project conclusions after running and reviewing the full question
+set.
 
 ## Why keep both databases?
 
@@ -178,16 +251,15 @@ the same chunk IDs, so every graph fact can be traced to source text and PDF pag
 
 ## Remaining project work
 
-The indexing and retrieval foundation is complete. The main remaining stages are:
+The local indexing, retrieval, grounded generation, and evaluation foundation is
+complete. Useful next stages are:
 
-1. Entity resolution across chunks and documents, including aliases and ambiguous
-   names.
-2. Context ranking and pruning so graph expansion does not overwhelm the best
-   source chunks.
-3. Grounded answer generation with Ollama using only the retrieved context and
-   explicit page citations.
-4. Evaluation against vector-only RAG using single-hop and multi-hop question sets.
-5. Optional API and UI work, including an Obsidian-like graph view.
+1. Expand and review the alias dictionary, then add embedding- or LLM-assisted
+   candidate generation with human approval for ambiguous aliases.
+2. Tune reranking weights on a larger held-out question set or replace the lexical
+   relevance component with a cross-encoder.
+3. Grow the benchmark and manually audit judge scores and citations.
+4. Add an API and optional Obsidian-like graph interface.
 
 ## Tests
 
