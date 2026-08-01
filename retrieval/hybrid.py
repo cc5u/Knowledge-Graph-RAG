@@ -42,6 +42,7 @@ def format_vector_hits(result: dict[str, Any]) -> list[dict[str, Any]]:
                 "distance": float(distances[index]),
                 "text": documents[index],
                 "document_id": metadata.get("document_id"),
+                "parent_note_id": metadata.get("parent_note_id"),
                 "source_file": metadata.get("source_file"),
                 "pages": _decode_json_metadata(metadata.get("pages"), []),
                 "section_path": _decode_json_metadata(

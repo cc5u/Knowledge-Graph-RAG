@@ -23,6 +23,7 @@ MERGE (document:Document {id: record.document_id})
 SET document.source_file = record.source_file
 MERGE (chunk:Chunk {id: record.chunk_id})
 SET chunk.document_id = record.document_id,
+    chunk.parent_note_id = coalesce(record.parent_note_id, chunk.parent_note_id),
     chunk.source_file = record.source_file,
     chunk.pages = record.pages,
     chunk.section_path = record.section_path,

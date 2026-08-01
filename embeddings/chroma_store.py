@@ -22,7 +22,7 @@ def load_chunks(path: Path) -> dict[str, Any]:
 
 
 def _metadata(chunk: dict[str, Any]) -> dict[str, str | int]:
-    return {
+    metadata: dict[str, str | int] = {
         "document_id": chunk["document_id"],
         "source_file": chunk["source_file"],
         "sequence": int(chunk["sequence"]),
@@ -30,6 +30,9 @@ def _metadata(chunk: dict[str, Any]) -> dict[str, str | int]:
         "section_path": json.dumps(chunk.get("section_path", []), ensure_ascii=False),
         "token_count": int(chunk.get("token_count", 0)),
     }
+    if chunk.get("parent_note_id"):
+        metadata["parent_note_id"] = chunk["parent_note_id"]
+    return metadata
 
 
 def create_embedding_model(model_name: str = DEFAULT_MODEL):

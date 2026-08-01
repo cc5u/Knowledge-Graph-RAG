@@ -10,6 +10,7 @@ dependencies:
   - ruff
   - pip:
       - pymupdf
+      - docling==2.114.0
       - ollama
       - chromadb
       - sentence-transformers

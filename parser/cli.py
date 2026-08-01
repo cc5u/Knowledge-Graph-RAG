@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from .docling_parser import parse_pdf_docling, write_docling_outputs
 from .pdf_parser import parse_pdf, write_outputs
 
 
@@ -26,6 +27,54 @@ def build_argument_parser() -> argparse.ArgumentParser:
         default=Path("data/processed"),
         help="Directory for generated files.",
     )
+    argument_parser.add_argument(
+        "--backend",
+        choices=("docling", "pymupdf"),
+        default="docling",
+        help="Parser backend. Docling is the structure-aware default.",
+    )
+    argument_parser.add_argument(
+        "--no-ocr",
+        action="store_true",
+        help="Disable Docling OCR for born-digital PDFs.",
+    )
+    argument_parser.add_argument(
+        "--no-tables",
+        action="store_true",
+        help="Disable Docling table structure recognition.",
+    )
+    argument_parser.add_argument(
+        "--enrich-formulas",
+        action="store_true",
+        help="Enable Docling formula-to-LaTeX enrichment.",
+    )
+    argument_parser.add_argument(
+        "--describe-pictures",
+        action="store_true",
+        help="Enable local Docling picture descriptions.",
+    )
+    argument_parser.add_argument(
+        "--extract-charts",
+        action="store_true",
+        help="Enable Docling chart data extraction.",
+    )
+    argument_parser.add_argument(
+        "--device",
+        choices=("auto", "cpu", "mps"),
+        default="auto",
+        help="Device used by Docling models.",
+    )
+    argument_parser.add_argument(
+        "--num-threads",
+        type=int,
+        default=4,
+        help="Number of CPU threads available to Docling.",
+    )
+    argument_parser.add_argument(
+        "--document-timeout",
+        type=float,
+        help="Optional Docling per-document timeout in seconds.",
+    )
 
     return argument_parser
 
@@ -34,24 +83,46 @@ def main() -> None:
     argument_parser = build_argument_parser()
     arguments = argument_parser.parse_args()
 
-    parsed_document = parse_pdf(arguments.pdf)
+    if arguments.backend == "docling":
+        parsed_document = parse_pdf_docling(
+            arguments.pdf,
+            do_ocr=not arguments.no_ocr,
+            do_tables=not arguments.no_tables,
+            enrich_formulas=arguments.enrich_formulas,
+            describe_pictures=arguments.describe_pictures,
+            extract_charts=arguments.extract_charts,
+            device=arguments.device,
+            num_threads=arguments.num_threads,
+            document_timeout=arguments.document_timeout,
+        )
+        json_path, markdown_path = write_docling_outputs(
+            parsed_document,
+            arguments.output_dir,
+        )
+    else:
+        parsed_document = parse_pdf(arguments.pdf)
+        json_path, markdown_path = write_outputs(
+            parsed_document,
+            arguments.output_dir,
+        )
 
-    json_path, markdown_path = write_outputs(
-        parsed_document,
-        arguments.output_dir,
-    )
-
-    warning_count = sum(
-        len(page["warnings"])
-        for page in parsed_document["pages"]
+    warning_count = (
+        len(parsed_document["warnings"])
+        if arguments.backend == "docling"
+        else sum(
+            len(page["warnings"])
+            for page in parsed_document["pages"]
+        )
     )
 
     print(f"Source: {parsed_document['source_file']}")
+    print(f"Backend: {arguments.backend}")
     print(f"Pages: {parsed_document['page_count']}")
-    print(
-        "Estimated body font: "
-        f"{parsed_document['estimated_body_font_size']} pt"
-    )
+    if "estimated_body_font_size" in parsed_document:
+        print(
+            "Estimated body font: "
+            f"{parsed_document['estimated_body_font_size']} pt"
+        )
     print(f"Warnings: {warning_count}")
     print(f"JSON: {json_path}")
     print(f"Markdown: {markdown_path}")

@@ -101,9 +101,10 @@ def extract_chunk(client: Client, model: str, chunk: dict[str, Any]) -> dict[str
         for relationship in parsed.relationships
     ]
     return {
-        "schema_version": 1,
+        "schema_version": 2 if chunk.get("parent_note_id") else 1,
         "chunk_id": chunk["id"],
         "document_id": chunk["document_id"],
+        "parent_note_id": chunk.get("parent_note_id"),
         "source_file": chunk["source_file"],
         "pages": chunk.get("pages", []),
         "section_path": chunk.get("section_path", []),

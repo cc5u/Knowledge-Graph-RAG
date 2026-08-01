@@ -79,7 +79,7 @@ def _make_chunk(
     }
 
 
-def chunk_document(
+def _chunk_legacy_document(
     parsed_document: dict[str, Any],
     maximum_tokens: int = 500,
     minimum_tokens: int = 100,
@@ -175,6 +175,35 @@ def chunk_document(
     }
 
 
+def chunk_document(
+    parsed_document: dict[str, Any],
+    maximum_tokens: int = 500,
+    minimum_tokens: int = 100,
+    *,
+    parent_max_tokens: int = 1200,
+    embedding_model: str = "BAAI/bge-small-en-v1.5",
+    merge_peers: bool = True,
+) -> dict[str, Any]:
+    """Dispatch to Docling or the legacy section-aware chunker."""
+
+    if "docling_document" in parsed_document:
+        from .docling_chunker import chunk_docling_document
+
+        return chunk_docling_document(
+            parsed_document,
+            maximum_tokens=maximum_tokens,
+            parent_max_tokens=parent_max_tokens,
+            embedding_model=embedding_model,
+            merge_peers=merge_peers,
+        )
+
+    return _chunk_legacy_document(
+        parsed_document,
+        maximum_tokens,
+        minimum_tokens,
+    )
+
+
 def write_chunks(chunked_document: dict[str, Any], output_directory: Path) -> tuple[Path, Path]:
     output_directory.mkdir(parents=True, exist_ok=True)
     stem = Path(chunked_document["source_file"]).stem
@@ -186,11 +215,31 @@ def write_chunks(chunked_document: dict[str, Any], output_directory: Path) -> tu
         encoding="utf-8",
     )
 
-    markdown_sections = []
+    markdown_sections: list[str] = []
+    notes = chunked_document.get("notes", [])
+    if notes:
+        markdown_sections.append("# Parent note source units")
+        for note in notes:
+            metadata = (
+                f"<!-- note_id: {note['id']} | pages: "
+                f"{','.join(map(str, note['pages']))} | segments: "
+                f"{','.join(note['segment_ids'])} -->"
+            )
+            markdown_sections.append(
+                f"## {note['title']}\n\n{metadata}\n\n{note['text']}"
+            )
+        markdown_sections.append("# Retrieval segments")
+
     for chunk in chunked_document["chunks"]:
         metadata = (
             f"<!-- chunk_id: {chunk['id']} | pages: "
-            f"{','.join(map(str, chunk['pages']))} -->"
+            f"{','.join(map(str, chunk['pages']))}"
+            + (
+                f" | parent_note_id: {chunk['parent_note_id']}"
+                if chunk.get("parent_note_id")
+                else ""
+            )
+            + " -->"
         )
         markdown_sections.append(f"{metadata}\n\n{chunk['text']}")
 

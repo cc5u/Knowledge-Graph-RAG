@@ -52,3 +52,5 @@ data/evaluation/*
 !data/neo4j/.gitkeep
 !data/retrieval/.gitkeep
 !data/evaluation/.gitkeep
+
+docs/

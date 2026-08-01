@@ -5,9 +5,9 @@ two provenance-preserving indexes from the same chunks, then combines them at
 query time:
 
 ```text
-PDF -> parsed pages/blocks -> stable chunks
-                              |-> BGE embeddings -> persistent ChromaDB
-                              `-> qwen3 extraction -> Neo4j knowledge graph
+PDF -> Docling document -> parent note units -> retrieval segments
+                                             |-> BGE embeddings -> ChromaDB
+                                             `-> qwen3 extraction -> Neo4j
 
 Question -> Chroma semantic search -> source chunk IDs
                                   -> Neo4j entity anchors -> 1-2 hop expansion
@@ -30,8 +30,10 @@ ollama pull qwen3:8b
 python scripts/check_ollama.py
 ```
 
-The first embedding run downloads `BAAI/bge-small-en-v1.5` from Hugging Face.
-After that, both embedding generation and knowledge extraction run locally.
+The first Docling parse downloads the official layout and table model weights.
+The first chunking/embedding run downloads `BAAI/bge-small-en-v1.5` from
+Hugging Face. After that, parsing, embedding generation, and knowledge extraction
+run locally.
 
 The Neo4j service runs in Docker. Create the ignored local environment file and
 start it with:
@@ -56,25 +58,53 @@ python -m parser.cli data/raw/CH0.pdf
 
 Outputs:
 
-- `data/processed/CH0.parsed.json`: pages, blocks, headings, page provenance
+- `data/processed/CH0.parsed.json`: canonical Docling document plus a normalized
+  page/block inspection view
 - `data/processed/CH0.parsed.md`: human-readable inspection copy
+
+Docling is the default backend. It enables local OCR and table structure
+recognition by default. Optional enrichments are deliberately opt-in because
+they require extra models and add substantial runtime:
+
+```bash
+python -m parser.cli data/raw/1010.3003v1.pdf \
+  --no-ocr \
+  --enrich-formulas
+```
+
+Useful controls include `--no-ocr`, `--no-tables`, `--enrich-formulas`,
+`--describe-pictures`, `--extract-charts`, and `--device auto|cpu|mps`.
+Use `--backend pymupdf` to run the previous lightweight parser for comparison.
+MPS is only available when the active PyTorch build exposes it; `auto` safely
+falls back to CPU.
 
 ## 2. Create chunks
 
 ```bash
 python -m chunker.cli data/processed/CH0.parsed.json \
   --max-tokens 350 \
-  --min-tokens 80
+  --parent-max-tokens 1200
 ```
 
 Outputs:
 
 - `data/processed/CH0.chunks.json`: machine-readable embedding/extraction input
-- `data/processed/CH0.chunks.md`: human-readable chunk boundaries
+- `data/processed/CH0.chunks.md`: parent note units and retrieval boundaries
 
-Each chunk has a deterministic ID, document ID, page numbers, section path, and
-original block references. The token count is a whitespace estimate used only for
-chunk sizing; it is not a model-specific tokenizer count.
+For Docling artifacts, the `HybridChunker` uses the tokenizer from
+`BAAI/bge-small-en-v1.5`. The artifact contains:
+
+- `notes`: coherent, larger source units intended to become user-facing notes;
+- `chunks`: smaller retrieval segments indexed by ChromaDB;
+- `parent_note_id` on every retrieval segment;
+- deterministic IDs, page numbers, section paths, and Docling element references.
+
+Tables retain repeated headers when they are split. An indivisible table row can
+occasionally exceed the target token count; such segments are explicitly marked
+with `over_token_limit`, and the artifact reports `oversized_chunk_count`.
+Legacy PyMuPDF artifacts continue to use the previous section-aware chunker.
+See [docs/docling_ingestion.md](docs/docling_ingestion.md) for the artifact
+contract, smoke results, and migration notes.
 
 ## 3. Embed and store in ChromaDB
 
@@ -121,6 +151,7 @@ The extractor uses Ollama `qwen3:8b` with a strict Pydantic JSON schema and mode
 thinking disabled for practical indexing speed. Every JSONL record contains:
 
 - source chunk/document IDs, source file, pages, and section path;
+- the parent note ID when the input is a Docling retrieval segment;
 - entities with a stable normalized ID, human-readable name, type, and description;
 - relationships with stable source/target IDs, a normalized relation label, and
   grounded evidence.
