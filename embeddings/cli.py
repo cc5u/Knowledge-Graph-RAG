@@ -17,6 +17,14 @@ def build_argument_parser() -> argparse.ArgumentParser:
     index_parser.add_argument("--collection", default="course_materials")
     index_parser.add_argument("--model", default=DEFAULT_MODEL)
     index_parser.add_argument("--batch-size", type=int, default=32)
+    index_parser.add_argument(
+        "--replace-documents",
+        action="store_true",
+        help=(
+            "Delete existing chunks for the input document before indexing. "
+            "Use this when chunk boundaries or IDs have changed."
+        ),
+    )
 
     query_parser = subparsers.add_parser("query", help="Run a similarity-search smoke test.")
     query_parser.add_argument("query")
@@ -36,6 +44,7 @@ def main() -> None:
             args.collection,
             args.model,
             args.batch_size,
+            args.replace_documents,
         )
     else:
         result = query_collection(

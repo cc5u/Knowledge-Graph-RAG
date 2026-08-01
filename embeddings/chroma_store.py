@@ -51,12 +51,33 @@ def get_collection(database_path: Path, collection_name: str):
     )
 
 
+def delete_document_chunks(
+    collection: Any,
+    document_ids: Iterable[str],
+) -> int:
+    """Delete all indexed chunks belonging to the selected documents."""
+
+    deleted = 0
+    for document_id in sorted(set(document_ids)):
+        result = collection.get(
+            where={"document_id": document_id},
+            include=[],
+        )
+        chunk_ids = result.get("ids") or []
+        if not chunk_ids:
+            continue
+        collection.delete(ids=chunk_ids)
+        deleted += len(chunk_ids)
+    return deleted
+
+
 def index_chunks(
     chunks_path: Path,
     database_path: Path,
     collection_name: str,
     model_name: str = DEFAULT_MODEL,
     batch_size: int = 32,
+    replace_documents: bool = False,
 ) -> dict[str, int | str]:
     """Encode chunks and idempotently upsert them into persistent ChromaDB."""
 
@@ -67,6 +88,17 @@ def index_chunks(
     chunks = artifact["chunks"]
     model = create_embedding_model(model_name)
     collection = get_collection(database_path, collection_name)
+    document_ids = {
+        chunk["document_id"]
+        for chunk in chunks
+    }
+    if artifact.get("document_id"):
+        document_ids.add(artifact["document_id"])
+    deleted = (
+        delete_document_chunks(collection, document_ids)
+        if replace_documents
+        else 0
+    )
 
     for batch in _batched(chunks, batch_size):
         documents = [chunk["text"] for chunk in batch]
@@ -88,6 +120,8 @@ def index_chunks(
         "collection_count": collection.count(),
         "collection": collection_name,
         "model": model_name,
+        "replaced_documents": len(document_ids) if replace_documents else 0,
+        "deleted": deleted,
     }
 
 

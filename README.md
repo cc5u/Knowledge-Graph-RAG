@@ -110,13 +110,16 @@ contract, smoke results, and migration notes.
 
 ```bash
 python -m embeddings.cli index data/processed/CH0.chunks.json \
-  --collection ece1508_course_materials
+  --collection ece1508_course_materials \
+  --replace-documents
 ```
 
 This encodes chunk text with `BAAI/bge-small-en-v1.5`, L2-normalizes the vectors,
 and idempotently upserts them into the persistent database at `data/chroma/`.
 Running the same command again updates the same chunk IDs instead of creating
-duplicates.
+duplicates. `--replace-documents` first removes every existing vector with the
+same document ID. Use it whenever reparsing or rechunking can change chunk IDs;
+omit it for a normal idempotent upsert with unchanged boundaries.
 
 Run a similarity-search smoke test:
 

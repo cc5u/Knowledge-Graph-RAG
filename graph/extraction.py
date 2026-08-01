@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from ollama import Client
+from pydantic import ValidationError
 
 from embeddings.chroma_store import load_chunks
 from .naming import entity_id, normalize_entity_name
@@ -25,6 +26,9 @@ Prioritize the knowledge needed to understand the course material. Return at mos
 names, slide furniture, and weak or redundant connections. Keep descriptions and
 relationship evidence concise.
 Return JSON matching the supplied schema and no other text."""
+RETRY_INSTRUCTION = """Your previous response was incomplete or invalid JSON.
+Return only one complete JSON object matching the schema. Prefer fewer entities
+and relationships if necessary so the object is complete."""
 
 
 def _relation_label(value: str) -> str:
@@ -60,25 +64,49 @@ def _validate_endpoints(extraction: KnowledgeGraphExtraction) -> KnowledgeGraphE
 
 
 def extract_chunk(client: Client, model: str, chunk: dict[str, Any]) -> dict[str, Any]:
-    response = client.chat(
-        model=model,
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {
-                "role": "user",
-                "content": (
-                    f"Source: {chunk['source_file']}\n"
-                    f"Pages: {chunk.get('pages', [])}\n"
-                    f"Section: {' > '.join(chunk.get('section_path', []))}\n\n"
-                    f"CHUNK TEXT:\n{chunk['text']}"
-                ),
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": (
+                f"Source: {chunk['source_file']}\n"
+                f"Pages: {chunk.get('pages', [])}\n"
+                f"Section: {' > '.join(chunk.get('section_path', []))}\n\n"
+                f"CHUNK TEXT:\n{chunk['text']}"
+            ),
+        },
+    ]
+    parsed = None
+    last_error: ValidationError | None = None
+    for attempt in range(2):
+        attempt_messages = messages
+        if attempt:
+            attempt_messages = [
+                *messages,
+                {"role": "user", "content": RETRY_INSTRUCTION},
+            ]
+        response = client.chat(
+            model=model,
+            messages=attempt_messages,
+            format=KnowledgeGraphExtraction.model_json_schema(),
+            think=False,
+            options={
+                "temperature": 0,
+                "num_predict": 1200 if not attempt else 2000,
             },
-        ],
-        format=KnowledgeGraphExtraction.model_json_schema(),
-        think=False,
-        options={"temperature": 0, "num_predict": 1200},
-    )
-    parsed = KnowledgeGraphExtraction.model_validate_json(response.message.content)
+        )
+        try:
+            parsed = KnowledgeGraphExtraction.model_validate_json(
+                response.message.content
+            )
+            break
+        except ValidationError as error:
+            last_error = error
+    if parsed is None:
+        raise RuntimeError(
+            f"Model returned invalid graph JSON for chunk {chunk['id']} "
+            "after 2 attempts"
+        ) from last_error
     parsed = _validate_endpoints(parsed)
     entity_ids = {
         entity.name: entity_id(entity.name)
