@@ -66,4 +66,5 @@ def test_extract_chunk_retries_invalid_structured_output() -> None:
     assert result["entities"] == []
     assert result["relationships"] == []
     assert len(client.calls) == 2
-    assert client.calls[1]["options"]["num_predict"] == 2000
+    assert client.calls[0]["options"]["num_ctx"] == 8192
+    assert client.calls[1]["options"]["num_predict"] == 1600

@@ -76,7 +76,7 @@ def run_evaluation(
     ollama_host: str,
     vector_results: int = 5,
     judge: bool = True,
-    judge_model: str = "qwen3:8b",
+    judge_model: str = "qwen3.5-9b-32k",
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     rows = []
     details = []

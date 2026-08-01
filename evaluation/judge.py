@@ -24,7 +24,7 @@ strict JSON matching the schema."""
 def judge_answer(
     question: dict[str, Any],
     result: dict[str, Any],
-    model: str = "qwen3:8b",
+    model: str = "qwen3.5-9b-32k",
     host: str = "http://localhost:11434",
 ) -> dict[str, Any]:
     client = Client(host=host)

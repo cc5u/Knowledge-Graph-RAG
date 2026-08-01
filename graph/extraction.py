@@ -25,10 +25,15 @@ Prioritize the knowledge needed to understand the course material. Return at mos
 12 important entities and at most 15 well-supported relationships; omit incidental
 names, slide furniture, and weak or redundant connections. Keep descriptions and
 relationship evidence concise.
+For equation-heavy chunks, represent a complete formula as one EQUATION entity
+with a short plain-language name. Never copy or repeat raw LaTeX in entity names,
+descriptions, or relationship evidence. Keep each description and evidence phrase
+under 25 words.
 Return JSON matching the supplied schema and no other text."""
 RETRY_INSTRUCTION = """Your previous response was incomplete or invalid JSON.
 Return only one complete JSON object matching the schema. Prefer fewer entities
-and relationships if necessary so the object is complete."""
+and relationships if necessary so the object is complete. Do not copy raw LaTeX;
+describe equations briefly in plain language."""
 
 
 def _relation_label(value: str) -> str:
@@ -92,7 +97,8 @@ def extract_chunk(client: Client, model: str, chunk: dict[str, Any]) -> dict[str
             think=False,
             options={
                 "temperature": 0,
-                "num_predict": 1200 if not attempt else 2000,
+                "num_ctx": 8192,
+                "num_predict": 1000 if not attempt else 1600,
             },
         )
         try:
@@ -145,7 +151,7 @@ def extract_chunk(client: Client, model: str, chunk: dict[str, Any]) -> dict[str
 def extract_knowledge(
     chunks_path: Path,
     output_path: Path,
-    model: str = "qwen3:8b",
+    model: str = "qwen3.5-9b-32k",
     host: str = "http://localhost:11434",
     limit: int | None = None,
     resume: bool = True,

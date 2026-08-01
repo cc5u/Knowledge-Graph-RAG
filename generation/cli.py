@@ -17,7 +17,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument("--db-path", type=Path, default=Path("data/chroma"))
     parser.add_argument("--collection", default="course_materials")
     parser.add_argument("--embedding-model", default=DEFAULT_MODEL)
-    parser.add_argument("--answer-model", default="qwen3:8b")
+    parser.add_argument("--answer-model", default="qwen3.5-9b-32k")
     parser.add_argument("--ollama-host", default="http://localhost:11434")
     parser.add_argument("--vector-results", type=int, default=5)
     parser.add_argument("--graph-hops", type=int, choices=(1, 2), default=1)

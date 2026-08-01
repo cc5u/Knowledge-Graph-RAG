@@ -7,6 +7,8 @@ from typing import Any
 
 
 SCHEMA_VERSION = 2
+DOCLING_PIPELINES = ("standard", "vlm")
+VLM_ENGINES = ("auto", "mlx", "transformers")
 
 
 def _item_type(label: str) -> str:
@@ -107,9 +109,101 @@ def _normalize_docling_document(document: Any) -> list[dict[str, Any]]:
     return list(pages.values())
 
 
+def _build_docling_format_option(
+    *,
+    pipeline: str,
+    do_ocr: bool,
+    do_tables: bool,
+    enrich_formulas: bool,
+    describe_pictures: bool,
+    extract_charts: bool,
+    infer_heading_hierarchy: bool,
+    device: str,
+    num_threads: int,
+    document_timeout: float | None,
+    vlm_preset: str,
+    vlm_engine: str,
+) -> tuple[Any, dict[str, Any]]:
+    """Build a standard or VLM Docling PDF option without converting a file."""
+
+    if pipeline not in DOCLING_PIPELINES:
+        raise ValueError(
+            f"pipeline must be one of: {', '.join(DOCLING_PIPELINES)}"
+        )
+    if vlm_engine not in VLM_ENGINES:
+        raise ValueError(
+            f"vlm_engine must be one of: {', '.join(VLM_ENGINES)}"
+        )
+
+    from docling.datamodel.accelerator_options import AcceleratorOptions
+    from docling.datamodel.pipeline_options import (
+        PdfPipelineOptions,
+        VlmConvertOptions,
+        VlmPipelineOptions,
+    )
+    from docling.datamodel.vlm_engine_options import (
+        MlxVlmEngineOptions,
+        TransformersVlmEngineOptions,
+    )
+    from docling.document_converter import PdfFormatOption
+    from docling.pipeline.vlm_pipeline import VlmPipeline
+
+    accelerator_options = AcceleratorOptions(
+        num_threads=num_threads,
+        device=device,
+    )
+    if pipeline == "standard":
+        pipeline_options = PdfPipelineOptions(
+            document_timeout=document_timeout,
+            accelerator_options=accelerator_options,
+            enable_remote_services=False,
+            do_ocr=do_ocr,
+            do_table_structure=do_tables,
+            do_formula_enrichment=enrich_formulas,
+            do_picture_description=describe_pictures,
+            do_chart_extraction=extract_charts,
+        )
+        pipeline_options.heading_hierarchy_options.enabled = (
+            infer_heading_hierarchy
+        )
+        return PdfFormatOption(pipeline_options=pipeline_options), {
+            "pipeline": "standard",
+        }
+
+    engine_options = None
+    if vlm_engine == "mlx":
+        engine_options = MlxVlmEngineOptions()
+    elif vlm_engine == "transformers":
+        engine_options = TransformersVlmEngineOptions()
+    vlm_options = VlmConvertOptions.from_preset(
+        vlm_preset,
+        engine_options=engine_options,
+    )
+    pipeline_options = VlmPipelineOptions(
+        document_timeout=document_timeout,
+        accelerator_options=accelerator_options,
+        enable_remote_services=False,
+        do_picture_description=describe_pictures,
+        do_chart_extraction=extract_charts,
+        vlm_options=vlm_options,
+    )
+    selected_engine = vlm_options.engine_options.engine_type
+    return PdfFormatOption(
+        pipeline_cls=VlmPipeline,
+        pipeline_options=pipeline_options,
+    ), {
+        "pipeline": "vlm",
+        "vlm_preset": vlm_preset,
+        "vlm_engine": selected_engine.value,
+        "vlm_model": vlm_options.model_spec.name,
+        "vlm_repo_id": vlm_options.model_spec.get_repo_id(selected_engine),
+    }
+
+
 def parse_pdf_docling(
     pdf_path: Path,
     *,
+    pipeline: str = "standard",
     do_ocr: bool = True,
     do_tables: bool = True,
     enrich_formulas: bool = False,
@@ -119,6 +213,8 @@ def parse_pdf_docling(
     device: str = "auto",
     num_threads: int = 4,
     document_timeout: float | None = None,
+    vlm_preset: str = "granite_docling",
+    vlm_engine: str = "auto",
 ) -> dict[str, Any]:
     """Parse a PDF into a canonical Docling document plus a page/block view."""
 
@@ -129,33 +225,27 @@ def parse_pdf_docling(
     if num_threads < 1:
         raise ValueError("num_threads must be positive")
 
-    from docling.datamodel.accelerator_options import AcceleratorOptions
     from docling.datamodel.base_models import InputFormat
-    from docling.datamodel.pipeline_options import PdfPipelineOptions
-    from docling.document_converter import DocumentConverter, PdfFormatOption
+    from docling.document_converter import DocumentConverter
 
-    pipeline_options = PdfPipelineOptions(
-        document_timeout=document_timeout,
-        accelerator_options=AcceleratorOptions(
-            num_threads=num_threads,
-            device=device,
-        ),
-        enable_remote_services=False,
+    format_option, pipeline_metadata = _build_docling_format_option(
+        pipeline=pipeline,
         do_ocr=do_ocr,
-        do_table_structure=do_tables,
-        do_formula_enrichment=enrich_formulas,
-        do_picture_description=describe_pictures,
-        do_chart_extraction=extract_charts,
-    )
-    pipeline_options.heading_hierarchy_options.enabled = (
-        infer_heading_hierarchy
+        do_tables=do_tables,
+        enrich_formulas=enrich_formulas,
+        describe_pictures=describe_pictures,
+        extract_charts=extract_charts,
+        infer_heading_hierarchy=infer_heading_hierarchy,
+        device=device,
+        num_threads=num_threads,
+        document_timeout=document_timeout,
+        vlm_preset=vlm_preset,
+        vlm_engine=vlm_engine,
     )
 
     converter = DocumentConverter(
         format_options={
-            InputFormat.PDF: PdfFormatOption(
-                pipeline_options=pipeline_options,
-            )
+            InputFormat.PDF: format_option,
         }
     )
     result = converter.convert(pdf_path)
@@ -184,12 +274,19 @@ def parse_pdf_docling(
             "docling_version": version("docling"),
             "conversion_status": result.status.value,
             "options": {
-                "do_ocr": do_ocr,
-                "do_tables": do_tables,
-                "enrich_formulas": enrich_formulas,
+                **pipeline_metadata,
+                "do_ocr": do_ocr if pipeline == "standard" else None,
+                "do_tables": do_tables if pipeline == "standard" else None,
+                "enrich_formulas": (
+                    enrich_formulas if pipeline == "standard" else None
+                ),
                 "describe_pictures": describe_pictures,
                 "extract_charts": extract_charts,
-                "infer_heading_hierarchy": infer_heading_hierarchy,
+                "infer_heading_hierarchy": (
+                    infer_heading_hierarchy
+                    if pipeline == "standard"
+                    else None
+                ),
                 "device": device,
                 "num_threads": num_threads,
             },

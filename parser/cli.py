@@ -75,6 +75,26 @@ def build_argument_parser() -> argparse.ArgumentParser:
         type=float,
         help="Optional Docling per-document timeout in seconds.",
     )
+    argument_parser.add_argument(
+        "--docling-pipeline",
+        choices=("standard", "vlm"),
+        default="standard",
+        help=(
+            "Docling conversion pipeline. VLM conversion still emits a "
+            "canonical DoclingDocument."
+        ),
+    )
+    argument_parser.add_argument(
+        "--vlm-preset",
+        default="granite_docling",
+        help="Docling VLM preset used by --docling-pipeline vlm.",
+    )
+    argument_parser.add_argument(
+        "--vlm-engine",
+        choices=("auto", "mlx", "transformers"),
+        default="auto",
+        help="Inference engine for Docling VLM conversion.",
+    )
 
     return argument_parser
 
@@ -86,6 +106,7 @@ def main() -> None:
     if arguments.backend == "docling":
         parsed_document = parse_pdf_docling(
             arguments.pdf,
+            pipeline=arguments.docling_pipeline,
             do_ocr=not arguments.no_ocr,
             do_tables=not arguments.no_tables,
             enrich_formulas=arguments.enrich_formulas,
@@ -94,6 +115,8 @@ def main() -> None:
             device=arguments.device,
             num_threads=arguments.num_threads,
             document_timeout=arguments.document_timeout,
+            vlm_preset=arguments.vlm_preset,
+            vlm_engine=arguments.vlm_engine,
         )
         json_path, markdown_path = write_docling_outputs(
             parsed_document,
@@ -117,6 +140,8 @@ def main() -> None:
 
     print(f"Source: {parsed_document['source_file']}")
     print(f"Backend: {arguments.backend}")
+    if arguments.backend == "docling":
+        print(f"Docling pipeline: {arguments.docling_pipeline}")
     print(f"Pages: {parsed_document['page_count']}")
     if "estimated_body_font_size" in parsed_document:
         print(

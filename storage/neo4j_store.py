@@ -8,10 +8,16 @@ from neo4j import GraphDatabase, RoutingControl
 
 
 CONSTRAINTS = (
+    "CREATE CONSTRAINT data_source_id IF NOT EXISTS "
+    "FOR (source:DataSource) REQUIRE source.id IS UNIQUE",
     "CREATE CONSTRAINT document_id IF NOT EXISTS "
     "FOR (document:Document) REQUIRE document.id IS UNIQUE",
+    "CREATE CONSTRAINT note_id IF NOT EXISTS "
+    "FOR (note:Note) REQUIRE note.id IS UNIQUE",
     "CREATE CONSTRAINT chunk_id IF NOT EXISTS "
     "FOR (chunk:Chunk) REQUIRE chunk.id IS UNIQUE",
+    "CREATE CONSTRAINT retrieval_segment_id IF NOT EXISTS "
+    "FOR (segment:RetrievalSegment) REQUIRE segment.id IS UNIQUE",
     "CREATE CONSTRAINT entity_id IF NOT EXISTS "
     "FOR (entity:Entity) REQUIRE entity.id IS UNIQUE",
 )
@@ -21,14 +27,21 @@ NODE_INSERT_QUERY = """
 UNWIND $records AS record
 MERGE (document:Document {id: record.document_id})
 SET document.source_file = record.source_file
-MERGE (chunk:Chunk {id: record.chunk_id})
+MERGE (chunk:Chunk:RetrievalSegment {id: record.chunk_id})
 SET chunk.document_id = record.document_id,
     chunk.parent_note_id = coalesce(record.parent_note_id, chunk.parent_note_id),
     chunk.source_file = record.source_file,
     chunk.pages = record.pages,
     chunk.section_path = record.section_path,
     chunk.extraction_model = record.model
-MERGE (document)-[:CONTAINS]->(chunk)
+WITH record, document, chunk
+OPTIONAL MATCH (note:Note {
+    document_id: record.document_id,
+    parent_note_id: record.parent_note_id
+})
+FOREACH (_ IN CASE WHEN note IS NULL THEN [] ELSE [1] END |
+    MERGE (note)-[:HAS_SEGMENT]->(chunk)
+)
 WITH record, chunk
 UNWIND record.entities AS entity
 MERGE (node:Entity {id: entity.id})
@@ -43,6 +56,48 @@ SET node.name = entity.name,
 MERGE (chunk)-[mention:MENTIONS]->(node)
 SET mention.pages = record.pages,
     mention.section_path = record.section_path
+"""
+
+
+NOTE_INSERT_QUERY = """
+UNWIND $records AS record
+MERGE (source:DataSource {id: record.source_id})
+SET source.name = record.source_file,
+    source.source_file = record.source_file,
+    source.type = 'PDF'
+MERGE (document:Document {id: record.document_id})
+SET document.source_file = record.source_file
+MERGE (source)-[:HAS_DOCUMENT]->(document)
+MERGE (note:Note {id: record.id})
+SET note.parent_note_id = record.parent_note_id,
+    note.document_id = record.document_id,
+    note.source_id = record.source_id,
+    note.source_file = record.source_file,
+    note.sequence = record.sequence,
+    note.title = record.content.title,
+    note.summary = record.content.summary,
+    note.pages = record.pages,
+    note.section_path = record.section_path,
+    note.segment_ids = record.segment_ids,
+    note.source_content_hash = record.source_content_hash,
+    note.generation_model = record.model,
+    note.content_json = record.content_json
+MERGE (document)-[:CONTAINS]->(note)
+WITH record, note
+UNWIND record.segment_ids AS segment_id
+MERGE (segment:Chunk:RetrievalSegment {id: segment_id})
+SET segment.document_id = record.document_id,
+    segment.parent_note_id = record.parent_note_id,
+    segment.source_file = record.source_file
+MERGE (note)-[:HAS_SEGMENT]->(segment)
+"""
+
+
+NEXT_NOTE_QUERY = """
+UNWIND $pairs AS pair
+MATCH (current:Note {id: pair.current_id})
+MATCH (next:Note {id: pair.next_id})
+MERGE (current)-[:NEXT]->(next)
 """
 
 
@@ -170,6 +225,69 @@ class Neo4jStore:
             )
         return self.stats()
 
+    def insert_generated_notes(
+        self,
+        records: list[dict[str, Any]],
+        batch_size: int = 100,
+    ) -> dict[str, int]:
+        """Upsert generated notes and their ordered retrieval segments."""
+
+        if batch_size < 1:
+            raise ValueError("batch_size must be positive")
+        if not records:
+            return self.stats()
+
+        self.initialize_schema()
+        prepared = [
+            {
+                **record,
+                "content_json": json.dumps(
+                    record["content"],
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ),
+            }
+            for record in records
+        ]
+        for batch in _batched(prepared, batch_size):
+            self.driver.execute_query(
+                NOTE_INSERT_QUERY,
+                records=batch,
+                database_=self.database,
+            )
+
+        document_ids = sorted({record["document_id"] for record in records})
+        self.driver.execute_query(
+            "MATCH (current:Note)-[edge:NEXT]->(:Note) "
+            "WHERE current.document_id IN $document_ids DELETE edge",
+            document_ids=document_ids,
+            database_=self.database,
+        )
+        pairs = []
+        for document_id in document_ids:
+            ordered = sorted(
+                (
+                    record
+                    for record in records
+                    if record["document_id"] == document_id
+                ),
+                key=lambda record: (record["sequence"], record["id"]),
+            )
+            pairs.extend(
+                {
+                    "current_id": current["id"],
+                    "next_id": following["id"],
+                }
+                for current, following in zip(ordered, ordered[1:])
+            )
+        if pairs:
+            self.driver.execute_query(
+                NEXT_NOTE_QUERY,
+                pairs=pairs,
+                database_=self.database,
+            )
+        return self.stats()
+
     def replace_documents(self, document_ids: list[str]) -> None:
         """Remove selected indexed documents and graph facts before a clean upsert."""
 
@@ -177,8 +295,8 @@ class Neo4jStore:
             return
         chunk_records, _, _ = self.driver.execute_query(
             """
-            MATCH (document:Document)-[:CONTAINS]->(chunk:Chunk)
-            WHERE document.id IN $document_ids
+            MATCH (chunk:Chunk)
+            WHERE chunk.document_id IN $document_ids
             RETURN collect(DISTINCT chunk.id) AS chunk_ids
             """,
             document_ids=document_ids,
@@ -198,6 +316,12 @@ class Neo4jStore:
                 database_=self.database,
             )
         self.driver.execute_query(
+            "MATCH (note:Note) WHERE note.document_id IN $document_ids "
+            "DETACH DELETE note",
+            document_ids=document_ids,
+            database_=self.database,
+        )
+        self.driver.execute_query(
             "MATCH (document:Document) WHERE document.id IN $document_ids "
             "DETACH DELETE document",
             document_ids=document_ids,
@@ -209,27 +333,45 @@ class Neo4jStore:
             "DELETE entity",
             database_=self.database,
         )
+        self.driver.execute_query(
+            "MATCH (source:DataSource) WHERE NOT (source)-[:HAS_DOCUMENT]->() "
+            "DELETE source",
+            database_=self.database,
+        )
 
     def stats(self) -> dict[str, int]:
         records, _, _ = self.driver.execute_query(
             """
-            MATCH (document:Document)
-            WITH count(document) AS documents
-            MATCH (chunk:Chunk)
-            WITH documents, count(chunk) AS chunks
-            MATCH (entity:Entity)
-            WITH documents, chunks, count(entity) AS entities
-            MATCH ()-[relationship:RELATED]->()
-            RETURN documents, chunks, entities,
-                   count(relationship) AS relationships
+            CALL () {
+                MATCH (source:DataSource)
+                RETURN count(source) AS data_sources
+            }
+            CALL () {
+                MATCH (document:Document)
+                RETURN count(document) AS documents
+            }
+            CALL () { MATCH (note:Note) RETURN count(note) AS notes }
+            CALL () {
+                MATCH (segment:RetrievalSegment)
+                RETURN count(segment) AS retrieval_segments
+            }
+            CALL () { MATCH (entity:Entity) RETURN count(entity) AS entities }
+            CALL () {
+                MATCH ()-[relationship:RELATED]->()
+                RETURN count(relationship) AS relationships
+            }
+            RETURN data_sources, documents, notes, retrieval_segments,
+                   entities, relationships
             """,
             database_=self.database,
             routing_=RoutingControl.READ,
         )
         if not records:
             return {
+                "data_sources": 0,
                 "documents": 0,
-                "chunks": 0,
+                "notes": 0,
+                "retrieval_segments": 0,
                 "entities": 0,
                 "relationships": 0,
             }

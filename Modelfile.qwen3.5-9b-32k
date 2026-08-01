@@ -1,0 +1,9 @@
+# Balanced local extraction model for a 24 GB Apple Silicon Mac.
+# Qwen3.5 supports a much larger native context, but 32K preserves memory
+# headroom for macOS, Ollama's KV cache, ChromaDB, Neo4j, and the application.
+FROM qwen3.5:9b-q4_K_M
+
+PARAMETER num_ctx 32768
+PARAMETER num_predict 2048
+PARAMETER temperature 0
+PARAMETER seed 42

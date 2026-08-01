@@ -1,3 +1,4 @@
+import pytest
 from docling_core.types.doc import (
     BoundingBox,
     DocItemLabel,
@@ -6,7 +7,29 @@ from docling_core.types.doc import (
     Size,
 )
 
-from parser.docling_parser import _normalize_docling_document
+from parser.docling_parser import (
+    _build_docling_format_option,
+    _normalize_docling_document,
+)
+
+
+def _format_option(pipeline: str, **overrides):
+    settings = {
+        "pipeline": pipeline,
+        "do_ocr": True,
+        "do_tables": True,
+        "enrich_formulas": False,
+        "describe_pictures": False,
+        "extract_charts": False,
+        "infer_heading_hierarchy": True,
+        "device": "cpu",
+        "num_threads": 2,
+        "document_timeout": None,
+        "vlm_preset": "granite_docling",
+        "vlm_engine": "auto",
+    }
+    settings.update(overrides)
+    return _build_docling_format_option(**settings)
 
 
 def _provenance(page_number: int, text_length: int) -> ProvenanceItem:
@@ -40,3 +63,31 @@ def test_normalize_docling_document_preserves_structure_and_provenance() -> None
     assert pages[0]["blocks"][1]["pages"] == [1]
     assert pages[0]["blocks"][1]["element_id"].startswith("#/texts/")
     assert "Generative Models" in pages[0]["markdown"]
+
+
+def test_build_standard_docling_pipeline() -> None:
+    from docling.pipeline.standard_pdf_pipeline import StandardPdfPipeline
+
+    option, metadata = _format_option("standard")
+
+    assert option.pipeline_cls is StandardPdfPipeline
+    assert option.pipeline_options.do_ocr is True
+    assert option.pipeline_options.do_table_structure is True
+    assert metadata == {"pipeline": "standard"}
+
+
+def test_build_vlm_docling_pipeline_retains_structured_converter() -> None:
+    from docling.pipeline.vlm_pipeline import VlmPipeline
+
+    option, metadata = _format_option("vlm")
+
+    assert option.pipeline_cls is VlmPipeline
+    assert option.pipeline_options.enable_remote_services is False
+    assert metadata["pipeline"] == "vlm"
+    assert metadata["vlm_preset"] == "granite_docling"
+    assert metadata["vlm_model"].startswith("Granite-Docling")
+
+
+def test_rejects_unknown_docling_pipeline() -> None:
+    with pytest.raises(ValueError, match="pipeline must be one of"):
+        _format_option("unknown")

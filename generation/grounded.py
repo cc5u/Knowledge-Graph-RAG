@@ -170,7 +170,7 @@ def recover_inline_citations(
 def generate_grounded_answer(
     question: str,
     retrieval: dict[str, Any],
-    model: str = "qwen3:8b",
+    model: str = "qwen3.5-9b-32k",
     host: str = "http://localhost:11434",
     max_chunks: int = 4,
     max_relationships: int = 16,
@@ -258,7 +258,7 @@ def answer_question(
     database_path: Path = Path("data/chroma"),
     collection_name: str = "course_materials",
     embedding_model: str = DEFAULT_MODEL,
-    answer_model: str = "qwen3:8b",
+    answer_model: str = "qwen3.5-9b-32k",
     ollama_host: str = "http://localhost:11434",
     vector_results: int = 5,
     graph_hops: int = 1,

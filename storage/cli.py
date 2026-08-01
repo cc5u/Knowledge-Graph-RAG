@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 
+from notes.generation import load_generated_note_records
 from .neo4j_store import Neo4jStore, load_extraction_records
 
 
@@ -34,6 +35,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
 
     insert_parser = subparsers.add_parser("insert", help="Upsert extracted JSONL into Neo4j.")
     insert_parser.add_argument("extraction_jsonl", type=Path)
+    insert_parser.add_argument(
+        "--notes",
+        type=Path,
+        help="Generated-note JSONL to persist as Note nodes.",
+    )
     insert_parser.add_argument("--batch-size", type=int, default=100)
     insert_parser.add_argument(
         "--replace-documents",
@@ -57,12 +63,28 @@ def main() -> None:
     with Neo4jStore(args.uri, args.username, args.password, args.database) as store:
         if args.command == "insert":
             records = load_extraction_records(args.extraction_jsonl)
+            note_records = (
+                load_generated_note_records(args.notes)
+                if args.notes
+                else []
+            )
             if args.replace_documents:
                 store.replace_documents(
-                    sorted({record["document_id"] for record in records})
+                    sorted(
+                        {
+                            record["document_id"]
+                            for record in [*records, *note_records]
+                        }
+                    )
                 )
+            if note_records:
+                store.insert_generated_notes(note_records, args.batch_size)
             result = store.insert_records(records, args.batch_size)
-            result = {"records_read": len(records), **result}
+            result = {
+                "records_read": len(records),
+                "notes_read": len(note_records),
+                **result,
+            }
         else:
             result = store.stats()
     print(json.dumps(result, ensure_ascii=False, indent=2))

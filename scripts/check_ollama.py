@@ -1,7 +1,7 @@
 from ollama import Client
 
 
-MODEL_NAME = "qwen3:8b"
+MODEL_NAME = "qwen3.5-9b-32k"
 OLLAMA_HOST = "http://localhost:11434"
 
 

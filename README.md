@@ -5,9 +5,11 @@ two provenance-preserving indexes from the same chunks, then combines them at
 query time:
 
 ```text
-PDF -> Docling document -> parent note units -> retrieval segments
-                                             |-> BGE embeddings -> ChromaDB
-                                             `-> qwen3 extraction -> Neo4j
+PDF -> standard/VLM Docling -> canonical DoclingDocument
+                              |-> parent note units -> Qwen generated notes
+                              `-> retrieval segments
+                                  |-> BGE embeddings -> ChromaDB
+                                  `-> Qwen extraction -> Neo4j
 
 Question -> Chroma semantic search -> source chunk IDs
                                   -> Neo4j entity anchors -> 1-2 hop expansion
@@ -23,12 +25,29 @@ conda env update -n ece1508 -f environment.yml
 conda activate ece1508
 ```
 
-Install and start Ollama separately, then make sure the extraction model exists:
+Install and start Ollama separately, then create the project model:
 
 ```bash
-ollama pull qwen3:8b
+ollama create qwen3.5-9b-32k -f Modelfile.qwen3.5-9b-32k
 python scripts/check_ollama.py
 ```
+
+The configured model is also the default for graph extraction, note generation,
+grounded answers, and evaluation. To select it explicitly:
+
+```bash
+python -m graph.cli data/processed/CH0.chunks.json \
+  --model qwen3.5-9b-32k \
+  --output data/extractions/CH0.knowledge.jsonl
+```
+
+The custom model uses the 6.6 GB Q4 build and configures a 32,768-token context,
+2,048-token output ceiling, deterministic sampling, and temperature zero. A
+larger context increases KV-cache memory and does not improve this pipeline when
+each extraction request contains only one retrieval segment. Options supplied by
+the Python client take precedence; graph extraction uses an 8,192-token runtime
+context with a 1,000-token first attempt and a 1,600-token retry. Note generation
+retains the full 32,768-token context for larger parent source units.
 
 The first Docling parse downloads the official layout and table model weights.
 The first chunking/embedding run downloads `BAAI/bge-small-en-v1.5` from
@@ -78,6 +97,19 @@ Use `--backend pymupdf` to run the previous lightweight parser for comparison.
 MPS is only available when the active PyTorch build exposes it; `auto` safely
 falls back to CPU.
 
+For visually difficult PDFs, run Docling's VLM pipeline instead:
+
+```bash
+python -m parser.cli data/raw/CH0.pdf \
+  --docling-pipeline vlm \
+  --vlm-preset granite_docling \
+  --vlm-engine auto
+```
+
+`--vlm-preset` accepts a Docling VLM preset and `--vlm-engine` selects `auto`,
+`mlx`, or `transformers`. The VLM result is retained as a canonical serialized
+`DoclingDocument`; Markdown remains only the human-readable inspection output.
+
 ## 2. Create chunks
 
 ```bash
@@ -106,7 +138,22 @@ Legacy PyMuPDF artifacts continue to use the previous section-aware chunker.
 See [docs/docling_ingestion.md](docs/docling_ingestion.md) for the artifact
 contract, smoke results, and migration notes.
 
-## 3. Embed and store in ChromaDB
+## 3. Generate grounded study notes
+
+```bash
+python -m notes.cli data/processed/CH0.chunks.json \
+  --output data/extractions/CH0.generated-notes.jsonl
+```
+
+This stage uses `qwen3.5-9b-32k` to generate one structured study note from each
+parent source unit. Each key point, important concept, and equation must cite one
+or more exact retrieval-segment IDs belonging to that parent. The command
+checkpoints one JSONL record at a time and also writes
+`data/extractions/CH0.generated-notes.md`. Generated-note records preserve the
+parent note ID, document ID, source pages, child segment IDs, source-content hash,
+and model name. Use `--limit 1` for a smoke test and rerun normally to resume.
+
+## 4. Embed and store in ChromaDB
 
 ```bash
 python -m embeddings.cli index data/processed/CH0.chunks.json \
@@ -130,10 +177,9 @@ python -m embeddings.cli query "What is a generative model?" \
 ```
 
 The response contains the matched chunk text, cosine distance, document ID,
-source file, pages, and section path. This command is for verifying the index;
-the actual RAG retriever can be designed later.
+source file, pages, and section path.
 
-## 4. Extract graph-ready knowledge
+## 5. Extract graph-ready knowledge
 
 Start with one chunk so the schema and extraction quality are easy to inspect:
 
@@ -150,8 +196,8 @@ python -m graph.cli data/processed/CH0.chunks.json \
   --output data/extractions/CH0.knowledge.jsonl
 ```
 
-The extractor uses Ollama `qwen3:8b` with a strict Pydantic JSON schema and model
-thinking disabled for practical indexing speed. Every JSONL record contains:
+The extractor uses Ollama `qwen3.5-9b-32k` with a strict Pydantic JSON schema and
+model thinking disabled for practical indexing speed. Every JSONL record contains:
 
 - source chunk/document IDs, source file, pages, and section path;
 - the parent note ID when the input is a Docling retrieval segment;
@@ -163,7 +209,7 @@ Successful records are flushed after every chunk. If a run stops, the default
 resume mode skips completed chunk IDs. Use `--no-resume` only when intentionally
 rebuilding the output file.
 
-## 5. Resolve entity aliases
+## 6. Resolve entity aliases
 
 ```bash
 python -m graph.resolve_cli \
@@ -177,10 +223,11 @@ to the canonical `Variational Autoencoder`. It also permits automatic acronym
 merges only when exactly one type-compatible expansion exists. Ambiguous
 acronyms are reported and left separate.
 
-## 6. Insert into Neo4j
+## 7. Insert into Neo4j
 
 ```bash
 python -m storage.cli insert data/extractions/CH0.resolved.jsonl \
+  --notes data/extractions/CH0.generated-notes.jsonl \
   --replace-documents
 python -m storage.cli stats
 ```
@@ -188,15 +235,23 @@ python -m storage.cli stats
 Insertion is idempotent. The loader creates uniqueness constraints and upserts:
 
 ```text
-(Document)-[:CONTAINS]->(Chunk)-[:MENTIONS]->(Entity)
+(DataSource)-[:HAS_DOCUMENT]->(Document)
+(Document)-[:CONTAINS]->(Note)-[:HAS_SEGMENT]->(RetrievalSegment)
+(RetrievalSegment)-[:MENTIONS]->(Entity)
 (Entity)-[:RELATED {relation, evidence, chunk_id, pages}]->(Entity)
+(Note)-[:NEXT]->(Note)
 ```
+
+`RetrievalSegment` nodes also retain the compatibility label `Chunk`, so the
+existing hybrid retriever continues to work while Neo4j Browser presents the
+domain schema above. Generated note content is stored on each `Note` as title,
+summary, provenance properties, and validated `content_json`.
 
 The semantic label such as `USES`, `INSTRUCTS`, or `BASED_ON` is stored in the
 `relation` property. Keeping one physical `RELATED` edge type makes ingestion and
 bounded traversal predictable while retaining the extracted relationship meaning.
 
-## 7. Run hybrid retrieval
+## 8. Run hybrid retrieval
 
 ```bash
 python -m retrieval.cli \
@@ -221,7 +276,7 @@ Use `--graph-hops 2` only for questions that genuinely need multi-hop context;
 one hop is faster and usually produces less noise. Add `--output path.json` to
 save a retrieval result.
 
-## 8. Generate grounded answers
+## 9. Generate grounded answers
 
 ```bash
 python -m generation.cli \
@@ -233,14 +288,14 @@ python -m generation.cli \
 ```
 
 The generator sends only the selected chunks and reranked graph facts to local
-`qwen3:8b`. It requires page citations, supports an explicit insufficient-evidence
-response, and validates every returned filename, chunk ID, and page against the
-actual context. Valid inline citations are recovered when the model omits the
-structured citation array.
+`qwen3.5-9b-32k`. It requires page citations, supports an explicit
+insufficient-evidence response, and validates every returned filename, chunk ID,
+and page against the actual context. Valid inline citations are recovered when
+the model omits the structured citation array.
 
 Use `--mode vector` with the same question to run the vector-only baseline.
 
-## 9. Evaluate vector RAG against GraphRAG
+## 10. Evaluate vector RAG against GraphRAG
 
 The benchmark contains direct factual, semantic, single-hop, and genuine
 cross-chunk multi-hop questions:
@@ -285,15 +340,20 @@ the same chunk IDs, so every graph fact can be traced to source text and PDF pag
 
 ## Remaining project work
 
-The local indexing, retrieval, grounded generation, and evaluation foundation is
-complete. Useful next stages are:
+The local parsing, note generation, indexing, retrieval, grounded answer, and
+evaluation stages are implemented. Before application work, useful RAG-focused
+next stages are:
 
 1. Expand and review the alias dictionary, then add embedding- or LLM-assisted
    candidate generation with human approval for ambiguous aliases.
 2. Tune reranking weights on a larger held-out question set or replace the lexical
    relevance component with a cross-encoder.
 3. Grow the benchmark and manually audit judge scores and citations.
-4. Add an API and optional Obsidian-like graph interface.
+4. Compare standard and VLM parsing quality on a held-out multimodal document set.
+5. Evaluate generated-note faithfulness, segment citations, and pedagogical value.
+
+API and user-interface work is intentionally deferred until these RAG quality
+checks are complete.
 
 ## Tests
 
