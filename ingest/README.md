@@ -7,13 +7,16 @@ ingest -> docling
 5. pipeline -> 串接以上流程
 呼叫方法:
 
+
+```python
 from pathlib import Path
 from ingest.pipeline import ingest_file
 
 granite_manifest = ingest_file(("input_path"), ("output_path"), backend="granite-docling") -> 這邊可以切換model 預設為docling 要加其他model在docling_config更改
-
+```
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------
-highlight標出input值 : 
+highlight標出input值 :
+```python
 
 from pathlib import Path
 
@@ -55,3 +58,4 @@ def search_and_highlight(manifest, keyword: str, out_dir: Path) -> None:
 
 search_and_highlight(granite_manifest, "Docling", Path("output/test_granite/highlighted"))
 search_and_highlight(granite_manifest, "Gaussian", Path("output/test_granite/highlighted"))
+```
