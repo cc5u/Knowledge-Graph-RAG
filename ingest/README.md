@@ -1,6 +1,6 @@
 1. hash
 2. 呼叫docling api
-3. 直接把整個檔案丟給docling -> 他default是切四頁四頁來讀
+3. 直接把整個檔案丟給docling -> 他內部default是切四頁四頁來讀 (這邊純呼叫沒有任何改動)
 4. convert -> 1. 將docling 輸出(imageitem, textitem, tableitem)轉為自定義block(imageblock, textblock ..) 定義在schema 2. 將每一頁都輸出為png方便之後ui要秀出resource時使用
 5. pipeline -> 串接以上流程
 呼叫方法:
