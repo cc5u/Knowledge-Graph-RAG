@@ -1,3 +1,5 @@
+ingest -> docling
+
 1. hash
 2. 呼叫docling api
 3. 直接把整個檔案丟給docling -> 他內部default是切四頁四頁來讀 (這邊純呼叫沒有任何改動)
