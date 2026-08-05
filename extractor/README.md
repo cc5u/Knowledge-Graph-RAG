@@ -13,7 +13,7 @@ parsing (parse_concepts)         ← 5. 解析概念筆記 (Concepts)
 ```
 ---
 ~2 min 11 sec (130.7s) for 15 pages, 23 sections, 5 figures to generate
-sample output:
+- sample output:
 ```json
 "heading": "Modern Data Generation",
       "status": "ok",
