@@ -11,7 +11,58 @@ client (call_text)               ← 4. 執行 Text API 呼叫
 ↓
 parsing (parse_concepts)         ← 5. 解析概念筆記 (Concepts)
 ```
-
+---
+~2 min 11 sec (130.7s) for 15 pages, 23 sections, 5 figures to generate
+sample output:
+```json
+"heading": "Modern Data Generation",
+      "status": "ok",
+      "error": null,
+      "raw_model_output": null,
+      "concepts": [
+        {
+          "concept_id": "13599abed89075d2-002-00",
+          "title": "Implicit Max-Likelihood Modeling",
+          "body": "Instead of explicitly modeling the likelihood over data, modern generative models learn an implicit mapping from latent variables to observed space. During training, real samples are used to define a representation $G_w(z)$ where $z$ is drawn from a prior distribution (typically standard normal). This approach avoids direct density estimation and focuses on learning the transformation between latent and observed spaces.",
+          "tags": [
+            "generative models",
+            "implicit modeling",
+            "VAEs",
+            "latent variables"
+          ],
+          "source_doc_id": "13599abed89075d2",
+          "source_pages": [
+            2
+          ]
+        },
+        {
+          "concept_id": "13599abed89075d2-002-01",
+          "title": "Two-Phase Data Generation Framework",
+          "body": "Modern data generation using implicit models operates in two distinct phases separated by a conceptual boundary. The first phase is **training**, where the model $G_w(z)$ learns to map latent variables based on real data samples. The second phase is **generation**, occurring after training, where new samples are created by drawing from the prior distribution and passing them through the learned implicit model.",
+          "tags": [
+            "data generation",
+            "training vs inference",
+            "conceptual framework"
+          ],
+          "source_doc_id": "13599abed89075d2",
+          "source_pages": [
+            2
+          ]
+        },
+        {
+          "concept_id": "13599abed89075d2-002-02",
+          "title": "Sampling-Based Generation Procedure",
+          "body": "The process of generating new data in modern approaches like VAEs and normalizing flows is primarily driven by sampling. The procedure involves two steps: first, drawing a latent vector $z$ from the prior distribution $Q(z)$ (forward inference), and second, applying the learned implicit transformation to obtain a generated sample $x_* = G_w(z)$. This contrasts with explicit density estimation methods.",
+          "tags": [
+            "sampling",
+            "latent space sampling",
+            "normalizing flows"
+          ],
+          "source_doc_id": "13599abed89075d2",
+          "source_pages": [
+            2
+          ]
+```
 ---
 
 ## 具體流程（以「單一 Section」為單位）
