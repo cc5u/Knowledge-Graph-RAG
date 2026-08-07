@@ -1,3 +1,5 @@
+exsractor -> qwen -> json{notes+tags}
+
 ```plaintext
 chunking (chunk)
 ↓
