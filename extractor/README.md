@@ -1,4 +1,4 @@
-exsractor -> qwen -> json{notes+tags}
+extractor -> qwen -> json{notes+tags}
 
 ```plaintext
 chunking (chunk)
