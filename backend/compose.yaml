@@ -1,0 +1,97 @@
+name: ece1508-rag
+
+x-backend-environment: &backend-environment
+  PYTHONPATH: /app
+  PYTHONUTF8: "1"
+  REDIS_URL: redis://redis:6379/0
+  RAG_QUEUE_NAME: indexing
+  RAG_UPLOAD_DIR: /app/uploads
+  RAG_OUTPUT_DIR: /app/output
+  RAG_ALLOWED_ORIGINS: ${RAG_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+  RAG_MAX_FILES: ${RAG_MAX_FILES:-10}
+  RAG_MAX_UPLOAD_BYTES: ${RAG_MAX_UPLOAD_BYTES:-52428800}
+  RAG_JOB_TIMEOUT_SECONDS: ${RAG_JOB_TIMEOUT_SECONDS:-14400}
+  RAG_GENERATION_MODEL: ${RAG_GENERATION_MODEL:-qwen3.5-9b-32k:latest}
+  OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+  INGEST_VLM_BACKEND: ${INGEST_VLM_BACKEND:-granite-docling}
+  DOCLING_DEVICE: cpu
+  NEO4J_URI: bolt://neo4j:7687
+  NEO4J_USER: neo4j
+  NEO4J_PASSWORD: ${NEO4J_PASSWORD:-changeme}
+
+x-backend-service: &backend-service
+  build:
+    context: ..
+    dockerfile: backend/Dockerfile
+  environment: *backend-environment
+  volumes:
+    - uploads:/app/uploads
+    - output:/app/output
+    - model-cache:/root/.cache
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  depends_on:
+    redis:
+      condition: service_healthy
+    neo4j:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *backend-service
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/live')"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    <<: *backend-service
+    # The portable base profile is CPU-only. compose.nvidia.yaml enables CUDA.
+    # One RQ worker intentionally serializes corpus-wide index rebuilds.
+    command: rq worker --url redis://redis:6379/0 --name indexing-worker indexing
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-changeme}
+    volumes:
+      - neo4j-data:/data
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:7474"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  uploads:
+  output:
+  model-cache:
+  redis-data:
+  neo4j-data:

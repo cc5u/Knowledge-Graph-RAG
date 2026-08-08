@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8,<10
+httpx2>=2,<3
+fakeredis>=2.30,<3
+ruff>=0.12,<1

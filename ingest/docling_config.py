@@ -1,16 +1,27 @@
 import os
 
-import docling.datamodel.vlm_model_specs as vlm_model_specs
+from docling.datamodel import vlm_model_specs
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import VlmPipelineOptions
 from docling.datamodel.pipeline_options_vlm_model import ApiVlmOptions, ResponseFormat
-from docling.document_converter import DocumentConverter, ImageFormatOption, PdfFormatOption
+from docling.document_converter import (
+    DocumentConverter,
+    ImageFormatOption,
+    PdfFormatOption,
+)
 from docling.pipeline.vlm_pipeline import VlmPipeline
 
 IMAGES_SCALE = 2.0
 
-OLLAMA_URL = "http://localhost:11434/v1/chat/completions"
-OLLAMA_MODEL = "qwen3.5:9b"
+OLLAMA_MODEL = os.environ.get("RAG_GENERATION_MODEL", "qwen3.5:9b")
+
+
+def _ollama_url() -> str:
+    configured = os.environ.get("INGEST_OLLAMA_URL")
+    if configured:
+        return configured
+    host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+    return f"{host}/v1/chat/completions"
 
 
 def _granite_docling_options() -> VlmPipelineOptions:
@@ -29,7 +40,7 @@ def _ollama_qwen_options() -> VlmPipelineOptions:
     # note. enable_remote_services=True is required by Docling to permit this outbound API call.
     return VlmPipelineOptions(
         vlm_options=ApiVlmOptions(
-            url=OLLAMA_URL,
+            url=_ollama_url(),
             params={"model": OLLAMA_MODEL},
             prompt=(
                 "Transcribe this page fully and accurately as Markdown. Include all text "
@@ -57,7 +68,9 @@ def build_pipeline_options(backend: str) -> VlmPipelineOptions:
     try:
         return _BACKENDS[backend]()
     except KeyError:
-        raise ValueError(f"unknown VLM backend {backend!r}, expected one of {sorted(_BACKENDS)}")
+        raise ValueError(
+            f"unknown VLM backend {backend!r}, expected one of {sorted(_BACKENDS)}"
+        )
 
 
 def default_backend() -> str:
@@ -66,7 +79,10 @@ def default_backend() -> str:
 
 def build_converter(backend: str | None = None) -> DocumentConverter:
     pipeline_options = build_pipeline_options(backend or default_backend())
-    format_option_kwargs = dict(pipeline_cls=VlmPipeline, pipeline_options=pipeline_options)
+    format_option_kwargs = {
+        "pipeline_cls": VlmPipeline,
+        "pipeline_options": pipeline_options,
+    }
     return DocumentConverter(
         format_options={
             InputFormat.PDF: PdfFormatOption(**format_option_kwargs),

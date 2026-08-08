@@ -1,6 +1,8 @@
+import os
+
 import ollama
 
-MODEL = "qwen3.5:9b"
+MODEL = os.environ.get("RAG_GENERATION_MODEL", "qwen3.5:9b")
 
 _CONCEPTS_SCHEMA = {
     "type": "object",

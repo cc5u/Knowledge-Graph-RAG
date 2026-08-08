@@ -123,3 +123,6 @@ pytest                                                    # run tests
 docker-compose up -d                                      # start local DBs
 scripts/run.ps1 scripts/run_pipeline.py path/to/doc.pdf   # ingest a document end-to-end
 ```
+# Backend
+FastAPI, background-worker, Docker, and API usage instructions are in
+[`backend/README.md`](backend/README.md).
