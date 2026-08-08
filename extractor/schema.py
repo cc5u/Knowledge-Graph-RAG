@@ -28,6 +28,7 @@ class ExtractionManifest(BaseModel):
     doc_id: str
     source_ingest_manifest: str
     source_content_hash: str
+    source_filename: str
     model: str
     extracted_at: datetime
     sections: list[SectionExtractionResult]

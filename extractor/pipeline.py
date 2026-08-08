@@ -48,12 +48,17 @@ def _load_manifest(output_dir: Path, doc_id: str) -> ExtractionManifest | None:
 
 
 def _error_manifest(
-    doc_id: str, source_ingest_manifest: str, source_content_hash: str, error: str
+    doc_id: str,
+    source_ingest_manifest: str,
+    source_content_hash: str,
+    source_filename: str,
+    error: str,
 ) -> ExtractionManifest:
     return ExtractionManifest(
         doc_id=doc_id,
         source_ingest_manifest=source_ingest_manifest,
         source_content_hash=source_content_hash,
+        source_filename=source_filename,
         model=MODEL,
         extracted_at=datetime.now(timezone.utc),
         sections=[],
@@ -139,7 +144,9 @@ def extract_document(ingest_manifest_path: Path, output_dir: Path) -> Extraction
     except (OSError, ValidationError, ValueError) as e:
         # ingest always names manifests {doc_id}.json, so the stem is the doc_id in the
         # normal case, even though we couldn't validate the file's own contents.
-        manifest = _error_manifest(path.stem, str(path), "", f"could not read ingest manifest: {e}")
+        manifest = _error_manifest(
+            path.stem, str(path), "", path.stem, f"could not read ingest manifest: {e}"
+        )
         _write_manifest(output_dir, manifest)
         return manifest
 
@@ -159,6 +166,7 @@ def extract_document(ingest_manifest_path: Path, output_dir: Path) -> Extraction
             doc_id,
             str(path),
             ingest_manifest.content_hash,
+            ingest_manifest.source_filename,
             f"source ingest manifest has status=error: {ingest_manifest.error}",
         )
         _write_manifest(output_dir, manifest)
@@ -170,6 +178,7 @@ def extract_document(ingest_manifest_path: Path, output_dir: Path) -> Extraction
             doc_id,
             str(path),
             ingest_manifest.content_hash,
+            ingest_manifest.source_filename,
             "ingest manifest contained no extractable blocks",
         )
         _write_manifest(output_dir, manifest)
@@ -191,6 +200,7 @@ def extract_document(ingest_manifest_path: Path, output_dir: Path) -> Extraction
         doc_id=doc_id,
         source_ingest_manifest=str(path),
         source_content_hash=ingest_manifest.content_hash,
+        source_filename=ingest_manifest.source_filename,
         model=MODEL,
         extracted_at=datetime.now(timezone.utc),
         sections=section_results,
