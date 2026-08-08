@@ -10,7 +10,7 @@ class ConceptParseError(Exception):
 # qwen3.5:9b occasionally echoes the whole body wrapped in a markdown code fence (a benign
 # formatting artifact) rather than writing it as the intended fenceless content — auto-unwrap it.
 _WRAPPING_FENCE_RE = re.compile(r"\A```[a-zA-Z0-9_-]*\r?\n(.*?)\r?\n```\s*\Z", re.DOTALL)
-# vault notes are canonical markdown, not HTML — reject rather than silently write raw markup.
+# concept note bodies are canonical markdown, not HTML — reject rather than silently write raw markup.
 # Deliberately excludes single-letter tags (a/b/i/u): this content is math-heavy, and those
 # letters collide with common variable names in unspaced inequality chains like "a<b>c".
 _HTML_TAGS = (
