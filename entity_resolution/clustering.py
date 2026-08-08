@@ -21,7 +21,7 @@ import hashlib
 from typing import Iterable
 
 from entity_resolution.schema import PairJudgment, ResolvedEntity
-from notes.formatting import ParsedNote
+from extractor.loader import ParsedNote
 
 _CONTRADICTING_RELATIONS = {"related", "unrelated"}
 

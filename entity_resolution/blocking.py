@@ -1,12 +1,12 @@
 from dataclasses import dataclass
 
 from entity_resolution.embeddings import compute_embeddings, cosine_similarity
-from notes.formatting import ParsedNote
+from extractor.loader import ParsedNote
 
 # Each note only ever candidates with its TOP_K most-similar other notes, bounding total
-# candidates to at most len(notes) * TOP_K regardless of vault size or similarity distribution.
+# candidates to at most len(notes) * TOP_K regardless of note-set size or similarity distribution.
 # MIN_SIMILARITY is a floor below which even a top-K neighbor isn't a real candidate. Both are
-# placeholders pending calibration against real embeddings on the real vault.
+# placeholders pending calibration against real embeddings on real extracted content.
 TOP_K = 10
 MIN_SIMILARITY = 0.5
 

@@ -1,4 +1,4 @@
-from notes.formatting import ParsedNote
+from extractor.loader import ParsedNote
 
 _MAX_BODY_CHARS = 800
 

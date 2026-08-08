@@ -12,9 +12,7 @@ from entity_resolution.linking import build_relations
 from entity_resolution.parsing import JudgmentParseError, parse_judgment
 from entity_resolution.prompts import render_judgment_prompt
 from entity_resolution.schema import EntityResolutionManifest, PairJudgment
-from extractor.schema import ExtractionManifest
-from notes.formatting import ParsedNote
-from notes.hashing import compute_content_hash
+from extractor.loader import ParsedNote, load_concepts
 
 _MANIFEST_FILENAME = "resolved_entities.json"
 
@@ -45,41 +43,6 @@ def _load_judgment_cache(previous_manifest: EntityResolutionManifest | None) -> 
         for j in previous_manifest.judgments
         if j.error is None
     }
-
-
-def _load_extractor_notes(extractor_dir: Path) -> tuple[list[ParsedNote], list[str]]:
-    notes: list[ParsedNote] = []
-    skipped_files: list[str] = []
-    for path in sorted(extractor_dir.glob("*.json")):
-        try:
-            manifest = ExtractionManifest.model_validate_json(path.read_text(encoding="utf-8"))
-        except (ValidationError, ValueError):
-            skipped_files.append(path.name)
-            continue
-        for section in manifest.sections:
-            if section.status != "ok":
-                continue
-            for concept in section.concepts:
-                notes.append(
-                    ParsedNote(
-                        concept_id=concept.concept_id,
-                        title=concept.title,
-                        tags=concept.tags,
-                        source_doc_id=concept.source_doc_id,
-                        source_pages=concept.source_pages,
-                        generated_at=manifest.extracted_at,
-                        generated_content_hash=compute_content_hash(
-                            concept_id=concept.concept_id,
-                            title=concept.title,
-                            tags=concept.tags,
-                            source_doc_id=concept.source_doc_id,
-                            source_pages=concept.source_pages,
-                            body_text=concept.body,
-                        ),
-                        body=concept.body,
-                    )
-                )
-    return notes, skipped_files
 
 
 def _compute_extractor_content_hash(notes: list[ParsedNote]) -> str:
@@ -131,7 +94,7 @@ def resolve_entities(extractor_dir: Path, output_dir: Path) -> EntityResolutionM
     extractor_dir = Path(extractor_dir)
     output_dir = Path(output_dir)
 
-    notes, skipped_files = _load_extractor_notes(extractor_dir)
+    notes, skipped_files = load_concepts(extractor_dir)
 
     if not notes:
         manifest = EntityResolutionManifest(
