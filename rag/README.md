@@ -24,3 +24,58 @@ from rag.pipeline import answer_question
 answer = answer_question("What is a Langevin equation?", Path("output/vectorstore/chroma"))
 print(answer.answer, answer.citations)
 ```
+workflow:
+```plaintext
+                    answer_question()
+                           │
+                           ▼
+                     User Question
+                           │
+                           ▼
+                  ┌─────────────────┐
+                  │   Vector Search │
+                  │     search()    │
+                  └────────┬────────┘
+                           │
+                     SearchResult[]
+                           │
+                  ┌────────▼────────┐
+                  │  有沒有結果？    │
+                  └───────┬─────────┘
+                     No   │   Yes
+                     │    │
+                     ▼    ▼
+                "I don't know"   expand_with_graph()
+                                      │
+                                      ▼
+                              ┌─────────────────┐
+                              │ Knowledge Graph │
+                              │    Expansion    │
+                              └────────┬────────┘
+                                       │
+                         ┌─────────────┴─────────────┐
+                         │                           │
+                  vector results              graph results
+                         │                           │
+                         └─────────────┬─────────────┘
+                                       │
+                                   combined
+                                       │
+                                       ▼
+                                Create Citations
+                                       │
+                                       ▼
+                            render_grounding_prompt()
+                                       │
+                                       ▼
+                               call_generation()
+                                       │
+                                       ▼
+                                  raw LLM output
+                                       │
+                                       ▼
+                                 parse_answer()
+                                       │
+                                       ▼
+                                  RagAnswer
+```
