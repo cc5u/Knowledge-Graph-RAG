@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from entity_resolution.blocking import generate_candidate_pairs
+from entity_resolution.blocking import CandidatePair, generate_candidate_pairs
 from entity_resolution.client import MODEL, call_judgment
 from entity_resolution.clustering import build_entities
 from entity_resolution.linking import build_relations
@@ -114,11 +114,20 @@ def resolve_entities(extractor_dir: Path, output_dir: Path) -> EntityResolutionM
         _write_manifest(output_dir, manifest)
         return manifest
 
-    candidate_pairs = generate_candidate_pairs(notes)
     notes_by_id = {n.concept_id: n for n in notes}
 
     previous_manifest = _load_previous_manifest(output_dir)
     judgment_cache = _load_judgment_cache(previous_manifest)
+    # every judgment produced by a prior run corresponds to exactly one candidate pair from that
+    # run's blocking step (see the judging loop below) — so the previous candidate pairs are
+    # fully recoverable from the previous manifest's judgments, with no separate field to persist.
+    previous_pairs = (
+        [CandidatePair(*sorted((j.concept_id_a, j.concept_id_b))) for j in previous_manifest.judgments]
+        if previous_manifest
+        else []
+    )
+
+    candidate_pairs = generate_candidate_pairs(notes, output_dir / "chroma", previous_pairs)
 
     judgments: list[PairJudgment] = []
     cached_judgment_count = 0
