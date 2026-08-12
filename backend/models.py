@@ -54,6 +54,9 @@ class JobStatusResponse(BaseModel):
 class QuestionRequest(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     n_results: int = Field(default=5, ge=1, le=20)
+    use_graph: bool = True
+    include_trace: bool = False
+    max_graph_results: int = Field(default=5, ge=0, le=20)
 
 
 class HealthResponse(BaseModel):

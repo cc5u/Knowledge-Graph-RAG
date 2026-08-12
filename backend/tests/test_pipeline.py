@@ -22,6 +22,7 @@ def _settings(tmp_path) -> Settings:
 
 def test_pipeline_runs_five_stages_in_order(tmp_path) -> None:
     calls = []
+    ingested_paths = []
     ingest = Dumpable(
         doc_id="doc-1",
         source_filename="lecture.pdf",
@@ -65,7 +66,9 @@ def test_pipeline_runs_five_stages_in_order(tmp_path) -> None:
 
     dependencies = PipelineDependencies(
         build_converter=lambda: calls.append("converter") or object(),
-        ingest_file=lambda *args, **kwargs: calls.append("ingest") or ingest,
+        ingest_file=lambda path, *args, **kwargs: (
+            calls.append("ingest") or ingested_paths.append(path) or ingest
+        ),
         extract_all=lambda *args: (
             calls.append("extract")
             or SimpleNamespace(manifests=[extraction], ok=1, partial=0, error=0)
@@ -80,7 +83,7 @@ def test_pipeline_runs_five_stages_in_order(tmp_path) -> None:
         [
             {
                 "filename": "lecture.pdf",
-                "path": str(tmp_path / "lecture.pdf"),
+                "path": "job-1/lecture.pdf",
                 "size_bytes": 100,
             }
         ],
@@ -92,6 +95,7 @@ def test_pipeline_runs_five_stages_in_order(tmp_path) -> None:
     assert result["status"] == "succeeded"
     assert result["issues"] == []
     assert calls == ["converter", "ingest", "extract", "resolve", "vector", "graph"]
+    assert ingested_paths == [tmp_path / "uploads" / "job-1" / "lecture.pdf"]
     assert progress_events == [
         "ingesting",
         "ingesting",

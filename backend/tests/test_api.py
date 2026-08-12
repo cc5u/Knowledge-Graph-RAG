@@ -55,6 +55,7 @@ def test_upload_enqueues_job_and_sanitizes_filename(tmp_path, monkeypatch) -> No
     assert payload["files"] == [{"filename": "lecture_one.pdf", "size_bytes": 8}]
     stored = captured["uploads"][0]
     assert stored["filename"] == "lecture_one.pdf"
+    assert stored["path"] == f"{payload['job_id']}/001-lecture_one.pdf"
     assert (
         tmp_path / "uploads" / payload["job_id"] / "001-lecture_one.pdf"
     ).read_bytes() == b"pdf-data"
@@ -141,24 +142,42 @@ def test_sse_stream_emits_progress_and_closes_for_terminal_job(
 
 def test_question_uses_existing_rag_pipeline(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(queueing, "is_indexing_active", lambda settings: False)
-    fake_pipeline = SimpleNamespace(
-        answer_question=lambda question, persist_dir, n_results: RagAnswer(
+    captured = {}
+
+    def fake_answer(question, persist_dir, n_results, **kwargs):
+        captured.update(
+            question=question,
+            persist_dir=persist_dir,
+            n_results=n_results,
+            **kwargs,
+        )
+        return RagAnswer(
             question=question,
             answer="Grounded answer",
             citations=[],
             status="ok",
         )
-    )
+
+    fake_pipeline = SimpleNamespace(answer_question=fake_answer)
     monkeypatch.setitem(sys.modules, "rag.pipeline", fake_pipeline)
     client = TestClient(create_app(_settings(tmp_path)))
 
     response = client.post(
         "/api/v1/questions",
-        json={"question": "What is a VAE?", "n_results": 3},
+        json={
+            "question": "What is a VAE?",
+            "n_results": 3,
+            "use_graph": False,
+            "include_trace": True,
+            "max_graph_results": 2,
+        },
     )
 
     assert response.status_code == 200
     assert response.json()["answer"] == "Grounded answer"
+    assert captured["use_graph"] is False
+    assert captured["include_trace"] is True
+    assert captured["max_graph_results"] == 2
 
 
 def test_question_is_blocked_during_indexing(tmp_path, monkeypatch) -> None:

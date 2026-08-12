@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# Docling's Granite-Docling MLX runtime for Apple Silicon. The platform markers make this file
+# fail gracefully when dependency resolution is inspected on another platform.
+mlx-vlm>=0.4.3,<1; python_version >= "3.10" and sys_platform == "darwin" and platform_machine == "arm64"

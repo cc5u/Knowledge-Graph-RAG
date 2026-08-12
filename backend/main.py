@@ -144,7 +144,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     {
                         "filename": safe_name,
                         "stored_filename": stored_name,
-                        "path": str(destination),
+                        # Queue a path relative to the shared upload root. The API can run in
+                        # Docker while a native worker resolves it against its host-side root.
+                        "path": str(Path(job_id) / stored_name),
                         "size_bytes": size,
                     }
                 )
@@ -283,6 +285,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             request.question,
             active_settings.vectorstore_dir,
             request.n_results,
+            use_graph=request.use_graph,
+            include_trace=request.include_trace,
+            max_graph_results=request.max_graph_results,
         )
 
     return app

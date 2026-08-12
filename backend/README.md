@@ -69,6 +69,67 @@ PyTorch build with an NVIDIA CUDA build.
    | NVIDIA Linux | base + `compose.nvidia.yaml` | CUDA GPU | NVIDIA GPU |
    | Other/CPU-only systems | `compose.yaml` | CPU | Hardware-dependent |
 
+### Apple Silicon: Docker services with a native MLX worker
+
+Docker Desktop cannot expose the Mac GPU to a Linux worker container. Keep FastAPI, Redis, and
+Neo4j in Docker, but run the single RQ worker natively so Granite-Docling uses its Apple Silicon
+MLX model. The macOS overlay bind-mounts `uploads/` and `output/` for both environments and keeps
+the container worker behind a disabled profile.
+
+Use the existing `ece1508` Conda environment (Python 3.10) for both the native worker and the
+evaluation tools:
+
+```bash
+conda activate ece1508
+python -m pip install -r backend/requirements-evaluation.txt
+python -m pip install -r backend/requirements-dev.txt  # test/lint tools
+cp backend/.env.native.example backend/.env.native
+```
+
+`requirements-evaluation.txt` includes the native macOS worker requirements, so this keeps
+Docling/MLX and Ragas in one environment. A project-local `.venv` remains a valid isolated
+alternative for another machine; create it with Python 3.10-3.12 and install the same requirement
+files. Do not activate `.venv` and `ece1508` at the same time.
+
+Set the same `NEO4J_PASSWORD` in `backend/.env` and `backend/.env.native`. Start the Docker
+services and their dependencies:
+
+```bash
+docker compose \
+  --env-file backend/.env \
+  -f backend/compose.yaml \
+  -f backend/compose.macos-native.yaml \
+  up --build -d api redis neo4j
+```
+
+Then start the native worker from a second terminal with the environment activated:
+
+```bash
+python scripts/run_native_worker.py
+```
+
+The launcher defaults to `granite-docling-mlx`, local Redis/Neo4j/Ollama endpoints, and the
+host-side `uploads/` and `output/` directories. It uses RQ's in-process `SimpleWorker` because
+the default fork-based worker is unsafe with initialized macOS Objective-C/Metal frameworks
+(and RQ 2.10's spawn worker is incompatible with redis-py 8 connection state). Run exactly one
+native worker. The first run downloads the MLX model into the normal Hugging Face cache. Submit
+the eight prepared PDFs together:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/indexing-jobs \
+  -F "files=@data/CH4_Sec1.pdf" \
+  -F "files=@data/CH4_Sec2.pdf" \
+  -F "files=@data/CH4_Sec3.pdf" \
+  -F "files=@data/CH4_Sec4.pdf" \
+  -F "files=@data/CH5_Sec1.pdf" \
+  -F "files=@data/CH5_Sec2.pdf" \
+  -F "files=@data/CH5_Sec3.pdf" \
+  -F "files=@data/CH5_Sec4.pdf"
+```
+
+Do not start the `docker-worker` profile simultaneously. Corpus-wide entity, Chroma, and Neo4j
+synchronization is intentionally serialized by one worker.
+
    The NVIDIA configuration requires a supported NVIDIA GPU and driver. Windows must use Docker
    Desktop's WSL2 backend; Linux must have the NVIDIA Container Toolkit configured. Confirm GPU
    passthrough before starting this stack:
@@ -184,12 +245,35 @@ The durable status endpoint remains the source of truth. SSE is only a delivery 
 ```bash
 curl -X POST http://localhost:8000/api/v1/questions \
   -H "Content-Type: application/json" \
-  -d '{"question":"What is a variational autoencoder?","n_results":5}'
+  -d '{"question":"What is a variational autoencoder?","n_results":5,"use_graph":true}'
 ```
 
 The response uses the existing `RagAnswer` schema and includes citations. Questions return
 `409 Conflict` while an indexing job is queued or running so clients do not observe a partially
 synchronized corpus.
+
+Set `"use_graph": false` for the vector-only baseline. Evaluation clients can also set
+`"include_trace": true` to receive ordered vector and graph contexts plus retrieval, graph,
+generation, and total latency. `"max_graph_results"` controls graph additions and defaults to
+five. Trace context contains source-note text and should not be exposed to untrusted clients.
+
+The response includes `used_source_ids`, a validated subset of concept IDs that the generator
+reports it actually used. The existing `citations` array remains the complete retrieved-source
+set for backward compatibility.
+
+## Ragas evaluation
+
+After indexing, create the reviewed benchmark described in `evaluation/README.md`, then collect
+paired vector/hybrid traces and score them:
+
+```bash
+python -m evaluation.experiment --variants vector hybrid
+export RAGAS_JUDGE_MODEL=your-independent-judge-model
+python -m evaluation.score_with_ragas
+```
+
+Raw traces, deterministic gold-ID retrieval metrics, Ragas scores, CSV output, and summaries are
+checkpointed under `output/evaluation/`.
 
 ## Health checks
 
@@ -212,7 +296,7 @@ GET /health/ready  API can reach Redis and accept jobs
 | `RAG_JOB_TIMEOUT_SECONDS` | `14400` | Maximum indexing runtime |
 | `RAG_GENERATION_MODEL` | `qwen3.5-9b-32k:latest` in Docker | Ollama model for extraction, entity judgments, optional VLM ingestion, and answers |
 | `OLLAMA_HOST` | `http://localhost:11434` outside Docker | Ollama endpoint |
-| `INGEST_VLM_BACKEND` | `granite-docling` | Docling VLM backend |
+| `INGEST_VLM_BACKEND` | `granite-docling` | Docling VLM backend; native Mac worker uses `granite-docling-mlx` |
 | `DOCLING_DEVICE` | `cpu`, or `cuda` in the NVIDIA overlay | Docling/PyTorch accelerator |
 | `NVIDIA_PYTORCH_INDEX_URL` | PyTorch CUDA 12.6 index | CUDA wheel source used by the NVIDIA overlay |
 | `NEO4J_URI` | `bolt://localhost:7687` outside Docker | Neo4j endpoint |

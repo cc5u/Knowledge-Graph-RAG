@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 
 class AnswerParseError(Exception):
@@ -7,6 +7,7 @@ class AnswerParseError(Exception):
 
 class _AnswerPayload(BaseModel):
     answer: str
+    used_source_ids: list[str] = Field(default_factory=list)
 
 
 def parse_answer(raw_output: str) -> _AnswerPayload:

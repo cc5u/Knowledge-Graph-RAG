@@ -6,8 +6,14 @@ MODEL = os.environ.get("RAG_GENERATION_MODEL", "qwen3.5:9b")
 
 _ANSWER_SCHEMA = {
     "type": "object",
-    "properties": {"answer": {"type": "string"}},
-    "required": ["answer"],
+    "properties": {
+        "answer": {"type": "string"},
+        "used_source_ids": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+    },
+    "required": ["answer", "used_source_ids"],
 }
 
 

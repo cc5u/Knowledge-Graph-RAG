@@ -1,4 +1,5 @@
 import os
+import platform
 
 from docling.datamodel import vlm_model_specs
 from docling.datamodel.base_models import InputFormat
@@ -33,6 +34,27 @@ def _granite_docling_options() -> VlmPipelineOptions:
     )
 
 
+def _granite_docling_mlx_options() -> VlmPipelineOptions:
+    if platform.system() != "Darwin" or platform.machine() != "arm64":
+        raise RuntimeError(
+            "granite-docling-mlx requires Apple Silicon macOS; use granite-docling "
+            "or ollama-qwen on this platform"
+        )
+    try:
+        model_options = vlm_model_specs.GRANITEDOCLING_MLX
+    except AttributeError as error:
+        raise RuntimeError(
+            "the installed Docling version does not expose GRANITEDOCLING_MLX; "
+            "install backend/requirements-macos.txt"
+        ) from error
+    return VlmPipelineOptions(
+        vlm_options=model_options,
+        images_scale=IMAGES_SCALE,
+        generate_page_images=True,
+        generate_picture_images=True,
+    )
+
+
 def _ollama_qwen_options() -> VlmPipelineOptions:
     # qwen3.5:9b is a general-purpose VLM, not trained on Docling's DocTags scheme, so
     # (unlike Granite-Docling) it needs a plain-language prompt and a response format it can
@@ -60,6 +82,7 @@ def _ollama_qwen_options() -> VlmPipelineOptions:
 
 _BACKENDS = {
     "granite-docling": _granite_docling_options,
+    "granite-docling-mlx": _granite_docling_mlx_options,
     "ollama-qwen": _ollama_qwen_options,
 }
 

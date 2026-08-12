@@ -74,8 +74,11 @@ def run_indexing_pipeline(
             f"Ingesting {upload['filename']} ({index}/{total}).",
             {"current": index, "total": total, "filename": upload["filename"]},
         )
+        upload_path = Path(upload["path"])
+        if not upload_path.is_absolute():
+            upload_path = settings.upload_dir / upload_path
         manifest = deps.ingest_file(
-            Path(upload["path"]),
+            upload_path,
             settings.ingest_dir,
             converter=converter,
         )

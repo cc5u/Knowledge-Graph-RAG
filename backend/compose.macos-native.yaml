@@ -1,0 +1,13 @@
+services:
+  api:
+    # The native worker and Docker API share these host directories. The queue stores upload
+    # paths relative to RAG_UPLOAD_DIR so their different absolute roots do not leak across the
+    # process boundary.
+    volumes:
+      - ../uploads:/app/uploads
+      - ../output:/app/output
+
+  worker:
+    # Adding a profile removes the container worker from the default service set when this
+    # overlay is active. Start the Apple Silicon worker with scripts/run_native_worker.py.
+    profiles: [docker-worker]

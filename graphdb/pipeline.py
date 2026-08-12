@@ -32,14 +32,29 @@ def _load_concept_content(extractor_dir: Path) -> dict[str, dict]:
 
 
 def _read_existing_entity_ids(session) -> set[str]:
-    return {record["id"] for record in session.run("MATCH (e:Entity) RETURN e.entity_id AS id")}
+    return {
+        record["id"]
+        for record in session.run("MATCH (e:Entity) RETURN e.entity_id AS id")
+    }
 
 
 def _read_existing_concept_ids(session) -> set[str]:
-    return {record["id"] for record in session.run("MATCH (c:Concept) RETURN c.concept_id AS id")}
+    return {
+        record["id"]
+        for record in session.run("MATCH (c:Concept) RETURN c.concept_id AS id")
+    }
 
 
 def _read_existing_relation_pairs(session) -> set[tuple[str, str]]:
+    relationship_types = {
+        record["relationship_type"]
+        for record in session.run(
+            "CALL db.relationshipTypes() YIELD relationshipType "
+            "RETURN relationshipType AS relationship_type"
+        )
+    }
+    if "RELATED_TO" not in relationship_types:
+        return set()
     result = session.run(
         "MATCH (a:Entity)-[:RELATED_TO]->(b:Entity) RETURN a.entity_id AS source_id, b.entity_id AS target_id"
     )
@@ -55,17 +70,21 @@ def _delete_stale(session, entities: list[dict], relations: list[dict]) -> None:
     # against — see entity_resolution/clustering.py's _assign_entity_ids.
     new_entity_ids = {e["entity_id"] for e in entities}
     new_concept_ids = {cid for e in entities for cid in e.get("member_concept_ids", [])}
-    new_relation_pairs = {(r["source_entity_id"], r["target_entity_id"]) for r in relations}
+    new_relation_pairs = {
+        (r["source_entity_id"], r["target_entity_id"]) for r in relations
+    }
 
     stale_entity_ids = _read_existing_entity_ids(session) - new_entity_ids
     stale_concept_ids = _read_existing_concept_ids(session) - new_concept_ids
     stale_relation_pairs = _read_existing_relation_pairs(session) - new_relation_pairs
 
     session.run(
-        "MATCH (e:Entity) WHERE e.entity_id IN $ids DETACH DELETE e", ids=sorted(stale_entity_ids)
+        "MATCH (e:Entity) WHERE e.entity_id IN $ids DETACH DELETE e",
+        ids=sorted(stale_entity_ids),
     )
     session.run(
-        "MATCH (c:Concept) WHERE c.concept_id IN $ids DETACH DELETE c", ids=sorted(stale_concept_ids)
+        "MATCH (c:Concept) WHERE c.concept_id IN $ids DETACH DELETE c",
+        ids=sorted(stale_concept_ids),
     )
     for source_id, target_id in sorted(stale_relation_pairs):
         session.run(
@@ -77,8 +96,12 @@ def _delete_stale(session, entities: list[dict], relations: list[dict]) -> None:
 
 
 def _ensure_constraints(session) -> None:
-    session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (e:Entity) REQUIRE e.entity_id IS UNIQUE")
-    session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (c:Concept) REQUIRE c.concept_id IS UNIQUE")
+    session.run(
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (e:Entity) REQUIRE e.entity_id IS UNIQUE"
+    )
+    session.run(
+        "CREATE CONSTRAINT IF NOT EXISTS FOR (c:Concept) REQUIRE c.concept_id IS UNIQUE"
+    )
 
 
 def _write_entity(session, entity: dict) -> WriteOutcome:
@@ -148,7 +171,9 @@ def _write_relation(session, relation: dict) -> WriteOutcome:
         return WriteOutcome(id=rel_id, kind="relation", error=str(e))
 
 
-def rebuild_graph(resolved_entities_path: Path, extractor_dir: Path, driver=None) -> GraphRebuildResult:
+def rebuild_graph(
+    resolved_entities_path: Path, extractor_dir: Path, driver=None
+) -> GraphRebuildResult:
     resolved_entities_path = Path(resolved_entities_path)
 
     # read + validate the manifest before touching any driver/session — a malformed manifest
@@ -176,8 +201,11 @@ def rebuild_graph(resolved_entities_path: Path, extractor_dir: Path, driver=None
             # runs even for an empty manifest — an emptied extractor output must empty the graph
             # too, per the source-of-truth rule (every existing entity/concept/relation is
             # "stale" when the new manifest has none).
-            _delete_stale(session, entities, relations)
+            # Creating constraints first also registers the labels/property keys in a fresh
+            # Neo4j database, preventing misleading "label does not exist" notifications from
+            # the stale-state queries below.
             _ensure_constraints(session)
+            _delete_stale(session, entities, relations)
 
             entity_outcomes = [_write_entity(session, e) for e in entities]
             concept_outcomes = [

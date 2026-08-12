@@ -123,6 +123,15 @@ pytest                                                    # run tests
 docker-compose up -d                                      # start local DBs
 scripts/run.ps1 scripts/run_pipeline.py path/to/doc.pdf   # ingest a document end-to-end
 ```
+
+## Evaluation and Apple Silicon worker
+
+The backend supports a native Apple Silicon RQ worker using Granite-Docling MLX while FastAPI,
+Redis, and Neo4j remain in Docker. It also exposes vector-only versus graph-enabled RAG, ordered
+evaluation traces, validated used-source IDs, and a Ragas-ready paired experiment. See
+[`backend/README.md`](backend/README.md) for native worker setup and
+[`evaluation/README.md`](evaluation/README.md) for the evaluation workflow.
+
 # Backend
 FastAPI, background-worker, Docker, and API usage instructions are in
 [`backend/README.md`](backend/README.md).
