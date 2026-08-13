@@ -27,7 +27,7 @@ import type {
 
 /* ── Back-end wire shapes ─────────────────────────────────────────────────── */
 
-export interface RagUploadReceipt {
+interface RagUploadReceipt {
   filename: string;
   size_bytes: number;
 }
@@ -41,7 +41,7 @@ export interface RagJobCreated {
 }
 
 /** `DomainJobStatus` in `backend/models.py`. */
-export type RagJobState =
+type RagJobState =
   | 'queued'
   | 'running'
   | 'succeeded'
@@ -49,7 +49,7 @@ export type RagJobState =
   | 'failed'
   | 'canceled';
 
-export interface RagProgressEvent {
+interface RagProgressEvent {
   id: number;
   timestamp: string;
   status: RagJobState;
@@ -58,7 +58,7 @@ export interface RagProgressEvent {
   details: Record<string, unknown>;
 }
 
-export interface RagFileResult {
+interface RagFileResult {
   filename: string;
   doc_id: string;
   ingest_status: string;
@@ -68,7 +68,7 @@ export interface RagFileResult {
   extraction_error: string | null;
 }
 
-export interface RagJobResult {
+interface RagJobResult {
   status: 'succeeded' | 'partial' | 'failed';
   files: RagFileResult[];
   issues: string[];
@@ -91,7 +91,7 @@ export interface RagJobSnapshot {
 }
 
 /** One cluster of extracted notes judged to describe the same thing. */
-export interface RagEntity {
+interface RagEntity {
   entity_id: string;
   title: string;
   tags: string[];
@@ -99,7 +99,7 @@ export interface RagEntity {
   source_doc_ids: string[];
 }
 
-export interface RagRelation {
+interface RagRelation {
   source_entity_id: string;
   target_entity_id: string;
   relation_type: string;
@@ -107,7 +107,7 @@ export interface RagRelation {
 }
 
 /** One extracted note, as stored in `output/extractor/<doc_id>.json`. */
-export interface RagConceptDetail {
+interface RagConceptDetail {
   concept_id: string;
   title: string;
   body: string;
@@ -118,7 +118,7 @@ export interface RagConceptDetail {
 }
 
 /** One rendered page scan, fetchable from `/api/v1/pages/:doc_id/:page`. */
-export interface RagPageImage {
+interface RagPageImage {
   doc_id: string;
   source_filename: string;
   page_number: number;

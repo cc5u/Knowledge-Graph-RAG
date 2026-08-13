@@ -8,7 +8,7 @@
 
 import type { ApiAtomicNote, ApiCategory, ApiGraph } from './types';
 
-export const MOCK_CATEGORIES: ApiCategory[] = [
+const MOCK_CATEGORIES: ApiCategory[] = [
   { id: 'neuroscience', label: 'Neuroscience',     color: '#14b8a6' },
   { id: 'learning',     label: 'Learning Methods', color: '#6366f1' },
   { id: 'psychology',   label: 'Psychology',       color: '#f59e0b' },
