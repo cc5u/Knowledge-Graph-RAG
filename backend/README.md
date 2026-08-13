@@ -115,6 +115,11 @@ python -m evaluation.architecture1_backend_experiment \
   --variants vector hybrid
 ```
 
+The tracked `evaluation/questions.jsonl` is the same reviewed 40-question CH4–CH5
+set used by Architecture 2 (36 answerable and 4 unanswerable questions). Architecture
+2 concept IDs are retained as audit provenance; Architecture 1 retrieval should be
+compared with source-file/page overlap because its chunk IDs are intentionally different.
+
 It writes resumable Ragas-ready rows to
 `output/architecture1/backend/evaluation/raw_results.jsonl` plus a latency/status summary.
 

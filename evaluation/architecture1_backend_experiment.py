@@ -71,8 +71,21 @@ def record(question: dict[str, Any], variant: str, answer: dict[str, Any]) -> di
         "user_input": question["question"],
         "response": answer.get("answer", ""),
         "reference": question["reference_answer"],
+        "answerable": question.get("answerable", True),
+        "grading_notes": question.get("grading_notes", []),
+        "reference_context_ids": question.get("reference_concept_ids", []),
+        "reference_pages": question.get("reference_pages", []),
         "retrieved_contexts": [item.get("content", "") for item in contexts],
         "retrieved_context_ids": [item.get("source_id") for item in contexts],
+        "retrieved_context_metadata": [
+            {
+                "source_id": item.get("source_id"),
+                "source_file": item.get("source_file"),
+                "pages": item.get("pages", []),
+                "via_graph": item.get("via_graph", False),
+            }
+            for item in contexts
+        ],
         "vector_context_ids": [item.get("source_id") for item in vector],
         "graph_context_ids": [item.get("source_id") for item in graph],
         "used_source_ids": answer.get("used_source_ids", []),
