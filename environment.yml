@@ -15,3 +15,10 @@ dependencies:
       - chromadb
       - sentence-transformers
       - neo4j
+      - fastapi>=0.135,<1
+      - uvicorn[standard]>=0.41,<1
+      - python-multipart>=0.0.20,<1
+      - redis>=6,<9
+      - rq>=2.2,<3
+      - httpx>=0.28,<1
+      - fakeredis>=2.30,<3

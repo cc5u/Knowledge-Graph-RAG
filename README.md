@@ -4,6 +4,11 @@ Local GraphRAG indexing and hybrid retrieval pipeline for course PDFs. It create
 two provenance-preserving indexes from the same chunks, then combines them at
 query time:
 
+For end-to-end testing through FastAPI, Redis/RQ, Chroma, and Neo4j, use the
+[Architecture 1 backend](backend/README.md). It intentionally uses port `8001`
+and isolated runtime stores, so it can run beside Architecture 2 without
+overwriting its experiment data.
+
 ```text
 PDF -> standard/VLM Docling -> canonical DoclingDocument
                               |-> parent note units -> Qwen generated notes

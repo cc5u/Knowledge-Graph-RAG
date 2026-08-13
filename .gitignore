@@ -18,6 +18,8 @@ htmlcov/
 .env
 .env.*
 !.env.example
+!backend/.env.example
+!backend/.env.native.example
 .venv/
 venv/
 
