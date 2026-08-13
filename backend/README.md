@@ -45,6 +45,11 @@ ollama list
 Swagger is available at <http://localhost:8001/docs> and the isolated Neo4j Browser at
 <http://localhost:7475>.
 
+For Neo4j Browser, connect to `bolt://localhost:7688` (or
+`neo4j://localhost:7688`), use username `neo4j`, and use the
+`NEO4J_PASSWORD` value from `backend/.env`. Architecture 1 deliberately does
+not use the default/Architecture 2 ports `7474` and `7687`.
+
 ## Apple Silicon native worker
 
 Docker cannot expose Metal/MLX to its Linux worker. Keep API, Redis, and Neo4j in Docker, but run
@@ -122,6 +127,14 @@ compared with source-file/page overlap because its chunk IDs are intentionally d
 
 It writes resumable Ragas-ready rows to
 `output/architecture1/backend/evaluation/raw_results.jsonl` plus a latency/status summary.
+
+After trace collection completes, score the same rows with the independent
+Gemma judge:
+
+```bash
+python -m evaluation.score_architecture1_with_ragas \
+  --metrics faithfulness factual_correctness context_precision context_recall
+```
 
 ## Safety scope
 
