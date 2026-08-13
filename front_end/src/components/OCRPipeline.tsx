@@ -97,9 +97,8 @@ function FileTile({ name, w=36, h=44 }: { name: string; w?: number; h?: number }
   );
 }
 
-export default function OCRPipeline({ onUploadComplete, onReviewStateChange }: {
+export default function OCRPipeline({ onUploadComplete }: {
   onUploadComplete?: () => void;
-  onReviewStateChange?: (info: { pendingCount: number } | null) => void;
 }) {
   const { view, applyGraph, refresh, markNewNotes, newNoteIds } = useGraphData();
   const job = useUploadJob();
@@ -290,15 +289,6 @@ export default function OCRPipeline({ onUploadComplete, onReviewStateChange }: {
   const toggleTag = useCallback((tagId: string) => {
     setSelectedTags(prev => prev.includes(tagId) ? prev.filter(t => t !== tagId) : [...prev, tagId]);
   }, []);
-
-  /* Report review state to parent so it can intercept navigation */
-  useEffect(() => {
-    if (stage === 'review') {
-      onReviewStateChange?.({ pendingCount: reviewNotes.filter(n => n.status === 'pending').length });
-    } else {
-      onReviewStateChange?.(null);
-    }
-  }, [stage, reviewNotes, onReviewStateChange]);
 
   /* ── Mini graph shown on completion: the new notes and their neighbours ─── */
   const preview = useMemo(() => {
