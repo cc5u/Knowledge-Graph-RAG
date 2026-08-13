@@ -117,7 +117,9 @@ The collector accepts either the Architecture 1 question fields (`question`,
 ```bash
 python -m evaluation.architecture1_backend_experiment \
   --questions evaluation/questions.jsonl \
-  --variants vector hybrid
+  --variants vector hybrid \
+  --n-results 5 \
+  --max-graph-results 5
 ```
 
 The tracked `evaluation/questions.jsonl` is the same reviewed 40-question CH4–CH5

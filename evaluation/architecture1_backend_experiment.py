@@ -34,7 +34,11 @@ def load_questions(path: Path) -> list[dict[str, Any]]:
 
 
 def call_backend(
-    base_url: str, question: str, use_graph: bool, n_results: int
+    base_url: str,
+    question: str,
+    use_graph: bool,
+    n_results: int,
+    max_graph_results: int,
 ) -> dict[str, Any]:
     body = json.dumps(
         {
@@ -42,6 +46,7 @@ def call_backend(
             "n_results": n_results,
             "use_graph": use_graph,
             "include_trace": True,
+            "max_relationships": max_graph_results,
         }
     ).encode("utf-8")
     request = urllib.request.Request(
@@ -143,9 +148,19 @@ def main() -> None:
         "--variants", nargs="+", choices=("vector", "hybrid"), default=("vector", "hybrid")
     )
     parser.add_argument("--n-results", type=int, default=5)
+    parser.add_argument(
+        "--max-graph-results",
+        type=int,
+        default=5,
+        help="Maximum graph facts added to hybrid context; matches Architecture 2.",
+    )
     parser.add_argument("--limit", type=int)
     parser.add_argument("--no-resume", action="store_true")
     args = parser.parse_args()
+    if args.n_results < 1:
+        raise SystemExit("--n-results must be positive")
+    if args.max_graph_results < 0:
+        raise SystemExit("--max-graph-results cannot be negative")
     questions = load_questions(args.questions)
     if args.limit is not None:
         questions = questions[: args.limit]
@@ -164,6 +179,7 @@ def main() -> None:
                     question["question"],
                     variant == "hybrid",
                     args.n_results,
+                    args.max_graph_results,
                 )
                 row = record(question, variant, answer)
                 output.write(json.dumps(row, ensure_ascii=False) + "\n")
