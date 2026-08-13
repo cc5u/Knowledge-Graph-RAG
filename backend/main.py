@@ -8,14 +8,15 @@ from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile, status
+from fastapi import FastAPI, File, Header, HTTPException, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import WithJsonSchema
 
-from backend import queueing
+from backend import entities, queueing
 from backend.config import Settings, get_settings
 from backend.models import (
+    EntityDetailResponse,
     HealthResponse,
     JobCreated,
     JobStatusResponse,
@@ -255,6 +256,69 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "Cache-Control": "no-cache",
                 "X-Accel-Buffering": "no",
             },
+        )
+
+    @app.get(
+        "/api/v1/resolved-entities",
+        tags=["graph"],
+        response_class=Response,
+        responses={
+            200: {
+                "description": "The entity-resolution manifest, verbatim.",
+                "content": {"application/json": {}},
+            },
+            404: {"description": "Nothing has been indexed yet."},
+        },
+    )
+    def get_resolved_entities() -> Response:
+        # Served byte-for-byte rather than re-serialized: the manifest is already
+        # JSON on disk, and clients own their own projection of it.
+        try:
+            payload = active_settings.entity_resolution_manifest.read_bytes()
+        except FileNotFoundError as error:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No entity-resolution manifest yet. Index at least one document first.",
+            ) from error
+        return Response(content=payload, media_type="application/json")
+
+    @app.get(
+        "/api/v1/entities/{entity_id}",
+        response_model=EntityDetailResponse,
+        tags=["graph"],
+    )
+    def get_entity(entity_id: str) -> EntityDetailResponse:
+        try:
+            detail = entities.build_entity_detail(entity_id, active_settings)
+        except entities.EntityNotFoundError as error:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Entity not found.",
+            ) from error
+        return EntityDetailResponse.model_validate(detail)
+
+    @app.get(
+        "/api/v1/pages/{doc_id}/{page_number}",
+        tags=["graph"],
+        response_class=FileResponse,
+        responses={
+            200: {"content": {"image/png": {}}, "description": "The rendered page."},
+            404: {"description": "No such page."},
+        },
+    )
+    def get_page_image(doc_id: str, page_number: int) -> FileResponse:
+        try:
+            path = entities.page_image_path(doc_id, page_number, active_settings)
+        except entities.PageImageNotFoundError as error:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Page image not found.",
+            ) from error
+        # Page scans never change once written — the doc_id is a content hash.
+        return FileResponse(
+            path,
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
         )
 
     @app.post(

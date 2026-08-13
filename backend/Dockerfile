@@ -12,8 +12,12 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 # Runtime libraries used by Docling, image conversion, ONNX, and PyTorch.
+# gcc/g++ are runtime, not build-time, requirements: Granite-Docling's VLM pipeline goes
+# through torch.compile, and Triton/Inductor invoke a C compiler to build kernels on first use.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        gcc \
+        g++ \
         libgl1 \
         libglib2.0-0 \
         libgomp1 \

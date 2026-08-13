@@ -8,9 +8,17 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
+# 8443 is the Vite dev server the front_end/ app serves from.
+_DEFAULT_ORIGINS = (
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://localhost:8443",
+)
+
+
 def _origins_from_env(value: str | None) -> tuple[str, ...]:
     if not value:
-        return ("http://localhost:3000", "http://localhost:5173")
+        return _DEFAULT_ORIGINS
     return tuple(origin.strip() for origin in value.split(",") if origin.strip())
 
 
@@ -27,9 +35,7 @@ class Settings:
     result_ttl_seconds: int = 7 * 24 * 60 * 60
     failure_ttl_seconds: int = 7 * 24 * 60 * 60
     sse_poll_seconds: float = 1.0
-    allowed_origins: tuple[str, ...] = field(
-        default_factory=lambda: ("http://localhost:3000", "http://localhost:5173")
-    )
+    allowed_origins: tuple[str, ...] = field(default_factory=lambda: _DEFAULT_ORIGINS)
 
     @property
     def ingest_dir(self) -> Path:

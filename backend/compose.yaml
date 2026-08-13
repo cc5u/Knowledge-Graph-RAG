@@ -7,7 +7,7 @@ x-backend-environment: &backend-environment
   RAG_QUEUE_NAME: indexing
   RAG_UPLOAD_DIR: /app/uploads
   RAG_OUTPUT_DIR: /app/output
-  RAG_ALLOWED_ORIGINS: ${RAG_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+  RAG_ALLOWED_ORIGINS: ${RAG_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:8443}
   RAG_MAX_FILES: ${RAG_MAX_FILES:-10}
   RAG_MAX_UPLOAD_BYTES: ${RAG_MAX_UPLOAD_BYTES:-52428800}
   RAG_JOB_TIMEOUT_SECONDS: ${RAG_JOB_TIMEOUT_SECONDS:-14400}
@@ -65,7 +65,8 @@ services:
     volumes:
       - redis-data:/data
     ports:
-      - "6379:6379"
+      # Published on 6390 to avoid clashing with a Redis already on the host's 6379.
+      - "6390:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
