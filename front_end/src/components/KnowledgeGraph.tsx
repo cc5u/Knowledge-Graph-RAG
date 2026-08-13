@@ -19,6 +19,35 @@ const NODE_LABEL_TRANSITION = 'fill 0.18s, font-size 0.18s, font-weight 0.18s';
 /* Unidirectional edge colour */
 const UNI_COLOR = '#a78bfa';   // violet
 
+/**
+ * Everything that differs between the two kinds of edge.
+ *
+ * Both draw as a single bezier path; only these constants change, so the
+ * renderer below reads the table rather than repeating the same JSX twice.
+ */
+const EDGE_STYLE = {
+  bidirectional: {
+    curve: 0.22,
+    color: BI_COLOR,
+    width: { hover: 2.4, base: 1.6 },
+    opacity: { dim: 0.07, hover: 1, base: 0.55 },
+    dash: undefined,
+    markerStart: { dim: 'url(#bi-arrow-start-dim)', base: 'url(#bi-arrow-start)' },
+    markerEnd: { dim: 'url(#bi-arrow-end-dim)', base: 'url(#bi-arrow-end)' },
+    glow: 'url(#glow-bi)',
+  },
+  unidirectional: {
+    curve: 0.28,
+    color: UNI_COLOR,
+    width: { hover: 2.0, base: 1.2 },
+    opacity: { dim: 0.05, hover: 0.95, base: 0.40 },
+    dash: '5 4',
+    markerStart: undefined,
+    markerEnd: { dim: 'url(#uni-arrow-dim)', base: 'url(#uni-arrow-bright)' },
+    glow: 'url(#glow-uni)',
+  },
+};
+
 function bezier(x1:number, y1:number, x2:number, y2:number, curve=0.22) {
   const mx=(x1+x2)/2, my=(y1+y2)/2;
   const dx=x2-x1, dy=y2-y1, len=Math.sqrt(dx*dx+dy*dy)||1;
@@ -350,8 +379,14 @@ export default function KnowledgeGraph({ onNoteClick }: { onNoteClick?: (id: str
     [edges, visibleNodeIds],
   );
 
-  const biEdges  = useMemo(() => visibleEdges.filter(e => e.type === 'bidirectional'), [visibleEdges]);
-  const uniEdges = useMemo(() => visibleEdges.filter(e => e.type === 'unidirectional'), [visibleEdges]);
+  const edgesByKind = useMemo(() => {
+    const bidirectional = visibleEdges.filter(e => e.type === 'bidirectional');
+    const unidirectional = visibleEdges.filter(e => e.type === 'unidirectional');
+    // SVG has no z-index, so document order is paint order. Concatenating in
+    // this order keeps bidirectional edges beneath unidirectional ones, exactly
+    // as they were when these rendered as two separate passes.
+    return { bidirectional, unidirectional, ordered: [...bidirectional, ...unidirectional] };
+  }, [visibleEdges]);
 
   return (
     <div style={{ display:'flex', width:'100%', height:'100%', overflow:'hidden' }}>
@@ -470,53 +505,29 @@ export default function KnowledgeGraph({ onNoteClick }: { onNoteClick?: (id: str
 
         <g ref={layerRef} transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`} style={{ pointerEvents: isDragging ? 'none' : 'auto' }}>
 
-        {/* ══ BIDIRECTIONAL EDGES — solid vivid blue, dual-headed arrows ══ */}
-        {biEdges.map((e, i) => {
+        {/* ══ EDGES — styling per kind comes from EDGE_STYLE ══ */}
+        {edgesByKind.ordered.map((e, i) => {
           const n1 = nodeMap[e.src], n2 = nodeMap[e.tgt];
           if (!n1 || !n2) return null;
-          const { path } = bezier(n1.x, n1.y, n2.x, n2.y);
+          const s = EDGE_STYLE[e.type];
+          const { path } = bezier(n1.x, n1.y, n2.x, n2.y, s.curve);
           const isHl = hovered && (e.src === hovered || e.tgt === hovered);
           const isDim = hovered && !isHl;
 
           return (
-            <g key={`bi-${i}`}>
-              <path
-                d={path}
-                fill="none"
-                stroke={BI_COLOR}
-                strokeWidth={isHl ? 2.4 : 1.6}
-                opacity={isDim ? 0.07 : isHl ? 1 : 0.55}
-                markerStart={isDim ? 'url(#bi-arrow-start-dim)' : 'url(#bi-arrow-start)'}
-                markerEnd={isDim ? 'url(#bi-arrow-end-dim)' : 'url(#bi-arrow-end)'}
-                filter={isHl ? 'url(#glow-bi)' : undefined}
-                style={{ transition: 'opacity 0.2s, stroke-width 0.2s' }}
-              />
-            </g>
-          );
-        })}
-
-        {/* ══ UNIDIRECTIONAL EDGES — violet dashed with arrowhead + label ══ */}
-        {uniEdges.map((e, i) => {
-          const n1 = nodeMap[e.src], n2 = nodeMap[e.tgt];
-          if (!n1 || !n2) return null;
-          const { path } = bezier(n1.x, n1.y, n2.x, n2.y, 0.28);
-          const isHl = hovered && (e.src === hovered || e.tgt === hovered);
-          const isDim = hovered && !isHl;
-
-          return (
-            <g key={`uni-${i}`}>
-              <path
-                d={path}
-                fill="none"
-                stroke={UNI_COLOR}
-                strokeWidth={isHl ? 2.0 : 1.2}
-                strokeDasharray={isHl ? undefined : '5 4'}
-                opacity={isDim ? 0.05 : isHl ? 0.95 : 0.40}
-                markerEnd={isDim ? 'url(#uni-arrow-dim)' : 'url(#uni-arrow-bright)'}
-                filter={isHl ? 'url(#glow-uni)' : undefined}
-                style={{ transition: 'opacity 0.2s, stroke-width 0.2s' }}
-              />
-            </g>
+            <path
+              key={`${e.type}-${i}`}
+              d={path}
+              fill="none"
+              stroke={s.color}
+              strokeWidth={isHl ? s.width.hover : s.width.base}
+              strokeDasharray={isHl ? undefined : s.dash}
+              opacity={isDim ? s.opacity.dim : isHl ? s.opacity.hover : s.opacity.base}
+              markerStart={s.markerStart && (isDim ? s.markerStart.dim : s.markerStart.base)}
+              markerEnd={isDim ? s.markerEnd.dim : s.markerEnd.base}
+              filter={isHl ? s.glow : undefined}
+              style={{ transition: 'opacity 0.2s, stroke-width 0.2s' }}
+            />
           );
         })}
 
@@ -735,11 +746,11 @@ export default function KnowledgeGraph({ onNoteClick }: { onNoteClick?: (id: str
         <div style={{ display:'flex', gap:8 }}>
           <div style={{ display:'flex', alignItems:'center', gap:4 }}>
             <div style={{ width:16, height:2.5, borderRadius:2, backgroundColor:BI_COLOR }}/>
-            <span style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:10, color:BI_COLOR, opacity:0.8 }}>{biEdges.length} bidirectional</span>
+            <span style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:10, color:BI_COLOR, opacity:0.8 }}>{edgesByKind.bidirectional.length} bidirectional</span>
           </div>
           <div style={{ display:'flex', alignItems:'center', gap:4 }}>
             <div style={{ width:16, height:2, borderRadius:2, backgroundColor:UNI_COLOR, opacity:0.7, backgroundImage:`repeating-linear-gradient(90deg, ${UNI_COLOR} 0px, ${UNI_COLOR} 4px, transparent 4px, transparent 7px)` }}/>
-            <span style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:10, color:UNI_COLOR, opacity:0.8 }}>{uniEdges.length} unidirectional</span>
+            <span style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:10, color:UNI_COLOR, opacity:0.8 }}>{edgesByKind.unidirectional.length} unidirectional</span>
           </div>
         </div>
       </div>
