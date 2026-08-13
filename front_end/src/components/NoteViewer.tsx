@@ -834,111 +834,121 @@ export default function NoteViewer({ noteId, onBack }: { noteId: string; onBack:
           )}
         </div>
 
-        {/* The real thing: scans of the pages this note was extracted from. */}
-        {pageImages.length > 0 ? (
-          <div style={{ flex:1, overflowY:'auto', padding:'24px 20px', display:'flex', flexDirection:'column', gap:20 }}>
-            {pageImages.map(page => (
-              <figure
-                key={`${page.sourceFile}-${page.pageNumber}`}
-                style={{ margin:0, maxWidth:600, backgroundColor:'rgba(15,20,36,0.9)', borderRadius:12, border:`1px solid ${C.border}`, overflow:'hidden' }}
-              >
-                <figcaption style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 12px', backgroundColor:'rgba(10,15,28,0.9)', borderBottom:'1px solid rgba(51,65,85,0.3)' }}>
-                  <div style={{ display:'flex', gap:4 }}>
-                    {['#ef4444','#f59e0b','#10b981'].map(col => (
-                      <div key={col} style={{ width:8, height:8, borderRadius:'50%', backgroundColor:col, opacity:0.6 }}/>
-                    ))}
-                  </div>
-                  <div style={{ flex:1, textAlign:'center', fontFamily:"'JetBrains Mono',monospace", fontSize:9, color:C.muted }}>
-                    {page.sourceFile} · p. {page.pageNumber}
-                  </div>
-                </figcaption>
-                <img
-                  src={page.url}
-                  alt={`Page ${page.pageNumber} of ${page.sourceFile}`}
-                  /* Intrinsic size reserves the right box before the bytes
-                     arrive, so the column doesn't jump as pages load in. */
-                  width={page.width || undefined}
-                  height={page.height || undefined}
-                  /* Deliberately not lazy: a note cites one to three pages and
-                     they are the whole point of this panel, so deferring them
-                     only risks the reference showing up blank. */
-                  decoding="async"
-                  style={{ display:'block', width:'100%', height:'auto', backgroundColor:'#fff' }}
-                />
-              </figure>
+        {pageImages.length > 0
+          ? <SourceScans pages={pageImages}/>
+          : <SourceExcerpt note={note} highlight={sourceHighlight}/>}
+      </div>
+    </div>
+  );
+}
+
+/** The pages this note was extracted from, as rendered scans. */
+function SourceScans({ pages }: { pages: ApiPageImage[] }) {
+  return (
+    <div style={{ flex:1, overflowY:'auto', padding:'24px 20px', display:'flex', flexDirection:'column', gap:20 }}>
+      {pages.map(page => (
+        <figure
+          key={`${page.sourceFile}-${page.pageNumber}`}
+          style={{ margin:0, maxWidth:600, backgroundColor:'rgba(15,20,36,0.9)', borderRadius:12, border:`1px solid ${C.border}`, overflow:'hidden' }}
+        >
+          <figcaption style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 12px', backgroundColor:'rgba(10,15,28,0.9)', borderBottom:'1px solid rgba(51,65,85,0.3)' }}>
+            <div style={{ display:'flex', gap:4 }}>
+              {['#ef4444','#f59e0b','#10b981'].map(col => (
+                <div key={col} style={{ width:8, height:8, borderRadius:'50%', backgroundColor:col, opacity:0.6 }}/>
+              ))}
+            </div>
+            <div style={{ flex:1, textAlign:'center', fontFamily:"'JetBrains Mono',monospace", fontSize:9, color:C.muted }}>
+              {page.sourceFile} · p. {page.pageNumber}
+            </div>
+          </figcaption>
+          <img
+            src={page.url}
+            alt={`Page ${page.pageNumber} of ${page.sourceFile}`}
+            /* Intrinsic size reserves the right box before the bytes arrive,
+               so the column doesn't jump as pages load in. */
+            width={page.width || undefined}
+            height={page.height || undefined}
+            /* Deliberately not lazy: a note cites one to three pages and they
+               are the whole point of this panel, so deferring them only risks
+               the reference showing up blank. */
+            decoding="async"
+            style={{ display:'block', width:'100%', height:'auto', backgroundColor:'#fff' }}
+          />
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Stand-in for a source document, used by the sample notes — they have no
+ * scanned pages behind them, only a quoted excerpt.
+ */
+function SourceExcerpt({ note, highlight }: { note: NoteData; highlight: boolean }) {
+  const filler = (widths: number[], keyPrefix: string) =>
+    widths.map((w, i) => (
+      <div key={`${keyPrefix}${i}`} style={{ height:7, borderRadius:2, backgroundColor:'rgba(51,65,85,0.2)', marginBottom:5, width:`${w}%` }}/>
+    ));
+
+  return (
+    <div style={{ flex:1, overflowY:'auto', padding:'24px 20px' }}>
+      <div style={{ backgroundColor:'rgba(15,20,36,0.9)', borderRadius:12, border:`1px solid ${C.border}`, overflow:'hidden', maxWidth:600 }}>
+
+        {/* Document toolbar */}
+        <div style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 12px', backgroundColor:'rgba(10,15,28,0.9)', borderBottom:'1px solid rgba(51,65,85,0.3)' }}>
+          <div style={{ display:'flex', gap:4 }}>
+            {['#ef4444','#f59e0b','#10b981'].map(col => (
+              <div key={col} style={{ width:8, height:8, borderRadius:'50%', backgroundColor: col, opacity:0.6 }}/>
             ))}
           </div>
-        ) : (
-        /* Fallback: the sample notes have no scanned document behind them. */
-        <div style={{ flex:1, overflowY:'auto', padding:'24px 20px' }}>
-          <div style={{ backgroundColor:'rgba(15,20,36,0.9)', borderRadius:12, border:`1px solid ${C.border}`, overflow:'hidden', maxWidth:600 }}>
-
-            {/* Document toolbar */}
-            <div style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 12px', backgroundColor:'rgba(10,15,28,0.9)', borderBottom:'1px solid rgba(51,65,85,0.3)' }}>
-              <div style={{ display:'flex', gap:4 }}>
-                {['#ef4444','#f59e0b','#10b981'].map(col => (
-                  <div key={col} style={{ width:8, height:8, borderRadius:'50%', backgroundColor: col, opacity:0.6 }}/>
-                ))}
-              </div>
-              <div style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:6, fontFamily:"'JetBrains Mono',monospace", fontSize:9, color:C.muted }}>
-                <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><rect x="0.5" y="0.5" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="0.8"/></svg>
-                {note.sourceFile} · {note.sourcePages}
-              </div>
-            </div>
-
-            {/* Page content */}
-            <div style={{ padding:'28px 32px', fontFamily:"'Inter',sans-serif" }}>
-
-              {/* Section heading — the real source, not a placeholder */}
-              <div style={{ marginBottom:16 }}>
-                <div style={{ fontSize:7, fontWeight:600, color:'rgba(51,65,85,0.6)', letterSpacing:'0.12em', textTransform:'uppercase', marginBottom:6 }}>{note.sourceFile || 'Source document'}</div>
-                <div style={{ fontSize:14, fontWeight:700, color:C.subtle, marginBottom:4 }}>{note.title}</div>
-                <div style={{ height:1, backgroundColor:'rgba(51,65,85,0.3)', marginBottom:10 }}/>
-              </div>
-
-              {/* Filler lines before excerpt */}
-              {[90,75,88,65,80].map((w,i) => (
-                <div key={i} style={{ height:7, borderRadius:2, backgroundColor:'rgba(51,65,85,0.2)', marginBottom:5, width:`${w}%` }}/>
-              ))}
-
-              {/* Highlighted excerpt */}
-              <div style={{ margin:'14px 0', padding:'10px 14px', borderRadius:8, backgroundColor: sourceHighlight ? 'rgba(245,158,11,0.08)' : 'rgba(30,41,59,0.3)', border:`1px solid ${sourceHighlight ? 'rgba(245,158,11,0.3)' : 'rgba(51,65,85,0.25)'}`, position:'relative', transition:'all 0.3s' }}>
-                {sourceHighlight && (
-                  <div style={{ position:'absolute', top:6, right:8, fontFamily:"'JetBrains Mono',monospace", fontSize:7, color:'#f59e0b', backgroundColor:'rgba(245,158,11,0.15)', padding:'1px 5px', borderRadius:3 }}>RELEVANT EXCERPT</div>
-                )}
-                <p style={{ fontFamily:"'Inter',sans-serif", fontSize:11, color: C.subtle, lineHeight:1.75, margin:0, fontStyle:'italic' }}>
-                  {note.sourceExcerpt}
-                </p>
-              </div>
-
-              {/* Filler lines after */}
-              {[72,84,55,90,68,45].map((w,i) => (
-                <div key={i} style={{ height:7, borderRadius:2, backgroundColor:'rgba(51,65,85,0.2)', marginBottom:5, width:`${w}%` }}/>
-              ))}
-
-              {/* Figure placeholder */}
-              <div style={{ margin:'16px 0', padding:'24px 16px', borderRadius:8, backgroundColor:'rgba(20,30,50,0.5)', border:'1px dashed rgba(51,65,85,0.4)', textAlign:'center' }}>
-                <svg width="28" height="28" viewBox="0 0 28 28" fill="none" style={{ margin:'0 auto 6px', display:'block' }}>
-                  <rect x="2" y="2" width="24" height="24" rx="4" stroke="rgba(51,65,85,0.5)" strokeWidth="1.2"/>
-                  <circle cx="9" cy="9" r="2.5" stroke="rgba(51,65,85,0.5)" strokeWidth="1"/>
-                  <path d="M4 22l7-7 4 4 4-6 5 9" stroke="rgba(51,65,85,0.4)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                <div style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:8, color:'rgba(51,65,85,0.5)' }}>Figure — {note.title} (see {note.sourcePages})</div>
-              </div>
-
-              {[85,60,78].map((w,i) => (
-                <div key={i} style={{ height:7, borderRadius:2, backgroundColor:'rgba(51,65,85,0.2)', marginBottom:5, width:`${w}%` }}/>
-              ))}
-
-              {/* Page footer */}
-              <div style={{ marginTop:24, paddingTop:10, borderTop:'1px solid rgba(51,65,85,0.25)', display:'flex', justifyContent:'space-between', fontFamily:"'JetBrains Mono',monospace", fontSize:8, color:'rgba(51,65,85,0.4)' }}>
-                <span>{note.sourceFile || '—'} · {note.sourcePages}</span>
-                <span>© 2024</span>
-              </div>
-            </div>
+          <div style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:6, fontFamily:"'JetBrains Mono',monospace", fontSize:9, color:C.muted }}>
+            <svg width="8" height="8" viewBox="0 0 8 8" fill="none"><rect x="0.5" y="0.5" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="0.8"/></svg>
+            {note.sourceFile} · {note.sourcePages}
           </div>
         </div>
-        )}
+
+        {/* Page content */}
+        <div style={{ padding:'28px 32px', fontFamily:"'Inter',sans-serif" }}>
+
+          {/* Section heading — the real source, not a placeholder */}
+          <div style={{ marginBottom:16 }}>
+            <div style={{ fontSize:7, fontWeight:600, color:'rgba(51,65,85,0.6)', letterSpacing:'0.12em', textTransform:'uppercase', marginBottom:6 }}>{note.sourceFile || 'Source document'}</div>
+            <div style={{ fontSize:14, fontWeight:700, color:C.subtle, marginBottom:4 }}>{note.title}</div>
+            <div style={{ height:1, backgroundColor:'rgba(51,65,85,0.3)', marginBottom:10 }}/>
+          </div>
+
+          {filler([90,75,88,65,80], 'a')}
+
+          {/* Highlighted excerpt */}
+          <div style={{ margin:'14px 0', padding:'10px 14px', borderRadius:8, backgroundColor: highlight ? 'rgba(245,158,11,0.08)' : 'rgba(30,41,59,0.3)', border:`1px solid ${highlight ? 'rgba(245,158,11,0.3)' : 'rgba(51,65,85,0.25)'}`, position:'relative', transition:'all 0.3s' }}>
+            {highlight && (
+              <div style={{ position:'absolute', top:6, right:8, fontFamily:"'JetBrains Mono',monospace", fontSize:7, color:'#f59e0b', backgroundColor:'rgba(245,158,11,0.15)', padding:'1px 5px', borderRadius:3 }}>RELEVANT EXCERPT</div>
+            )}
+            <p style={{ fontFamily:"'Inter',sans-serif", fontSize:11, color: C.subtle, lineHeight:1.75, margin:0, fontStyle:'italic' }}>
+              {note.sourceExcerpt}
+            </p>
+          </div>
+
+          {filler([72,84,55,90,68,45], 'b')}
+
+          {/* Figure placeholder */}
+          <div style={{ margin:'16px 0', padding:'24px 16px', borderRadius:8, backgroundColor:'rgba(20,30,50,0.5)', border:'1px dashed rgba(51,65,85,0.4)', textAlign:'center' }}>
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" style={{ margin:'0 auto 6px', display:'block' }}>
+              <rect x="2" y="2" width="24" height="24" rx="4" stroke="rgba(51,65,85,0.5)" strokeWidth="1.2"/>
+              <circle cx="9" cy="9" r="2.5" stroke="rgba(51,65,85,0.5)" strokeWidth="1"/>
+              <path d="M4 22l7-7 4 4 4-6 5 9" stroke="rgba(51,65,85,0.4)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            <div style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:8, color:'rgba(51,65,85,0.5)' }}>Figure — {note.title} (see {note.sourcePages})</div>
+          </div>
+
+          {filler([85,60,78], 'c')}
+
+          {/* Page footer */}
+          <div style={{ marginTop:24, paddingTop:10, borderTop:'1px solid rgba(51,65,85,0.25)', display:'flex', justifyContent:'space-between', fontFamily:"'JetBrains Mono',monospace", fontSize:8, color:'rgba(51,65,85,0.4)' }}>
+            <span>{note.sourceFile || '—'} · {note.sourcePages}</span>
+            <span>© 2024</span>
+          </div>
+        </div>
       </div>
     </div>
   );
