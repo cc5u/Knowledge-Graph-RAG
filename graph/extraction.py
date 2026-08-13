@@ -9,6 +9,7 @@ from ollama import Client
 from pydantic import ValidationError
 
 from embeddings.chroma_store import load_chunks
+from model_config import GENERATION_MODEL
 from .naming import entity_id, normalize_entity_name
 from .schema import KnowledgeGraphExtraction
 
@@ -151,7 +152,7 @@ def extract_chunk(client: Client, model: str, chunk: dict[str, Any]) -> dict[str
 def extract_knowledge(
     chunks_path: Path,
     output_path: Path,
-    model: str = "qwen3.5-9b-32k",
+    model: str = GENERATION_MODEL,
     host: str = "http://localhost:11434",
     limit: int | None = None,
     resume: bool = True,

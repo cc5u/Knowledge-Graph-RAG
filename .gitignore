@@ -54,3 +54,6 @@ data/evaluation/*
 !data/evaluation/.gitkeep
 
 docs/
+data/
+output/
+uploads/

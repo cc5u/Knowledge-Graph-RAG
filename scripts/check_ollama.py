@@ -1,7 +1,8 @@
 from ollama import Client
 
+from model_config import GENERATION_MODEL
 
-MODEL_NAME = "qwen3.5-9b-32k"
+MODEL_NAME = GENERATION_MODEL
 OLLAMA_HOST = "http://localhost:11434"
 
 

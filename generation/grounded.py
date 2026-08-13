@@ -9,6 +9,7 @@ from ollama import Client
 from pydantic import ValidationError
 
 from embeddings.chroma_store import DEFAULT_MODEL
+from model_config import ANSWER_OPTIONS, GENERATION_MODEL
 from retrieval.hybrid import hybrid_retrieve, vector_retrieve
 from storage.neo4j_store import Neo4jStore
 from .schema import GroundedAnswer
@@ -170,7 +171,7 @@ def recover_inline_citations(
 def generate_grounded_answer(
     question: str,
     retrieval: dict[str, Any],
-    model: str = "qwen3.5-9b-32k",
+    model: str = GENERATION_MODEL,
     host: str = "http://localhost:11434",
     max_chunks: int = 4,
     max_relationships: int = 16,
@@ -212,7 +213,7 @@ def generate_grounded_answer(
             messages=attempt_messages,
             format=GroundedAnswer.model_json_schema(),
             think=False,
-            options={"temperature": 0, "num_ctx": 8192, "num_predict": 2048},
+            options=ANSWER_OPTIONS,
         )
         done_reason = getattr(response, "done_reason", None)
         try:
@@ -258,7 +259,7 @@ def answer_question(
     database_path: Path = Path("data/chroma"),
     collection_name: str = "course_materials",
     embedding_model: str = DEFAULT_MODEL,
-    answer_model: str = "qwen3.5-9b-32k",
+    answer_model: str = GENERATION_MODEL,
     ollama_host: str = "http://localhost:11434",
     vector_results: int = 5,
     graph_hops: int = 1,

@@ -5,6 +5,8 @@ from typing import Any
 from ollama import Client
 from pydantic import BaseModel, ConfigDict, Field
 
+from model_config import JUDGE_MODEL
+
 
 class Judgment(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -24,7 +26,7 @@ strict JSON matching the schema."""
 def judge_answer(
     question: dict[str, Any],
     result: dict[str, Any],
-    model: str = "qwen3.5-9b-32k",
+    model: str = JUDGE_MODEL,
     host: str = "http://localhost:11434",
 ) -> dict[str, Any]:
     client = Client(host=host)

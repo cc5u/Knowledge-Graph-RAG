@@ -4,9 +4,18 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
+from .nomic import (
+    DEFAULT_MODEL,
+    EmbeddingSpec,
+    embed_documents,
+    embed_queries,
+    input_hash,
+    resolve_embedding_spec,
+)
 
-DEFAULT_MODEL = "BAAI/bge-small-en-v1.5"
-QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
+
+SPEC_METADATA_KEY = "embedding_spec"
+SPEC_HASH_METADATA_KEY = "embedding_spec_hash"
 
 
 def _batched(values: list[Any], batch_size: int) -> Iterable[list[Any]]:
@@ -21,7 +30,9 @@ def load_chunks(path: Path) -> dict[str, Any]:
     return payload
 
 
-def _metadata(chunk: dict[str, Any]) -> dict[str, str | int]:
+def _metadata(
+    chunk: dict[str, Any], spec: EmbeddingSpec, embedding_input: str
+) -> dict[str, str | int]:
     metadata: dict[str, str | int] = {
         "document_id": chunk["document_id"],
         "source_file": chunk["source_file"],
@@ -29,26 +40,46 @@ def _metadata(chunk: dict[str, Any]) -> dict[str, str | int]:
         "pages": json.dumps(chunk.get("pages", [])),
         "section_path": json.dumps(chunk.get("section_path", []), ensure_ascii=False),
         "token_count": int(chunk.get("token_count", 0)),
+        "embedding_model": spec.model,
+        SPEC_HASH_METADATA_KEY: spec.fingerprint,
+        "embedding_input_hash": input_hash(embedding_input),
     }
     if chunk.get("parent_note_id"):
         metadata["parent_note_id"] = chunk["parent_note_id"]
     return metadata
 
 
-def create_embedding_model(model_name: str = DEFAULT_MODEL):
-    from sentence_transformers import SentenceTransformer
+def _collection_metadata(spec: EmbeddingSpec) -> dict[str, str]:
+    return {
+        "hnsw:space": spec.distance,
+        SPEC_METADATA_KEY: spec.canonical_json(),
+        SPEC_HASH_METADATA_KEY: spec.fingerprint,
+    }
 
-    return SentenceTransformer(model_name)
 
-
-def get_collection(database_path: Path, collection_name: str):
+def get_collection(
+    database_path: Path,
+    collection_name: str,
+    spec: EmbeddingSpec | None = None,
+):
     import chromadb
 
     client = chromadb.PersistentClient(path=str(database_path))
-    return client.get_or_create_collection(
+    expected = spec or EmbeddingSpec()
+    collection = client.get_or_create_collection(
         name=collection_name,
-        metadata={"hnsw:space": "cosine"},
+        metadata=_collection_metadata(expected),
+        embedding_function=None,
     )
+    metadata = collection.metadata or {}
+    actual_hash = metadata.get(SPEC_HASH_METADATA_KEY)
+    if collection.count() and actual_hash != expected.fingerprint:
+        raise ValueError(
+            f"Chroma collection {collection_name!r} has an incompatible or legacy "
+            "embedding specification. Use a new collection name or rebuild it. "
+            f"expected={expected.fingerprint}, actual={actual_hash!r}"
+        )
+    return collection
 
 
 def delete_document_chunks(
@@ -78,6 +109,7 @@ def index_chunks(
     model_name: str = DEFAULT_MODEL,
     batch_size: int = 32,
     replace_documents: bool = False,
+    embed_fn=None,
 ) -> dict[str, int | str]:
     """Encode chunks and idempotently upsert them into persistent ChromaDB."""
 
@@ -86,8 +118,8 @@ def index_chunks(
 
     artifact = load_chunks(chunks_path)
     chunks = artifact["chunks"]
-    model = create_embedding_model(model_name)
-    collection = get_collection(database_path, collection_name)
+    spec = resolve_embedding_spec(model_name)
+    collection = get_collection(database_path, collection_name, spec)
     document_ids = {
         chunk["document_id"]
         for chunk in chunks
@@ -102,17 +134,15 @@ def index_chunks(
 
     for batch in _batched(chunks, batch_size):
         documents = [chunk["text"] for chunk in batch]
-        vectors = model.encode(
-            documents,
-            batch_size=batch_size,
-            normalize_embeddings=True,
-            show_progress_bar=False,
-        )
+        vectors, embedding_inputs = embed_documents(documents, spec, embed_fn)
         collection.upsert(
             ids=[chunk["id"] for chunk in batch],
             documents=documents,
-            embeddings=vectors.tolist(),
-            metadatas=[_metadata(chunk) for chunk in batch],
+            embeddings=vectors,
+            metadatas=[
+                _metadata(chunk, spec, embedding_input)
+                for chunk, embedding_input in zip(batch, embedding_inputs)
+            ],
         )
 
     return {
@@ -120,6 +150,7 @@ def index_chunks(
         "collection_count": collection.count(),
         "collection": collection_name,
         "model": model_name,
+        "embedding_spec_hash": spec.fingerprint,
         "replaced_documents": len(document_ids) if replace_documents else 0,
         "deleted": deleted,
     }
@@ -131,12 +162,13 @@ def query_collection(
     query: str,
     model_name: str = DEFAULT_MODEL,
     result_count: int = 5,
+    embed_fn=None,
 ) -> dict[str, Any]:
     if result_count < 1:
         raise ValueError("result_count must be positive")
 
-    model = create_embedding_model(model_name)
-    collection = get_collection(database_path, collection_name)
+    spec = resolve_embedding_spec(model_name)
+    collection = get_collection(database_path, collection_name, spec)
     if collection.count() == 0:
         return {
             "ids": [[]],
@@ -144,13 +176,9 @@ def query_collection(
             "metadatas": [[]],
             "distances": [[]],
         }
-    query_vector = model.encode(
-        [f"{QUERY_INSTRUCTION}{query}"],
-        normalize_embeddings=True,
-        show_progress_bar=False,
-    )[0]
+    query_vector = embed_queries([query], spec, embed_fn)[0]
     return collection.query(
-        query_embeddings=[query_vector.tolist()],
+        query_embeddings=[query_vector],
         n_results=min(result_count, collection.count()),
         include=["documents", "metadatas", "distances"],
     )

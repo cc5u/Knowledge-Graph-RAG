@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from .chunker import chunk_document, load_parsed_document, write_chunks
-from .docling_chunker import DEFAULT_EMBEDDING_MODEL
+from .docling_chunker import DEFAULT_TOKENIZER_MODEL
 
 
 def build_argument_parser() -> argparse.ArgumentParser:
@@ -15,9 +15,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-tokens", type=int, default=100)
     parser.add_argument("--parent-max-tokens", type=int, default=1200)
     parser.add_argument(
+        "--tokenizer-model",
         "--embedding-model",
-        default=DEFAULT_EMBEDDING_MODEL,
-        help="Tokenizer model used for Docling HybridChunker.",
+        dest="tokenizer_model",
+        default=DEFAULT_TOKENIZER_MODEL,
+        help="Tokenizer used only to enforce Docling HybridChunker token limits.",
     )
     parser.add_argument(
         "--no-merge-peers",
@@ -35,7 +37,7 @@ def main() -> None:
         args.max_tokens,
         args.min_tokens,
         parent_max_tokens=args.parent_max_tokens,
-        embedding_model=args.embedding_model,
+        embedding_model=args.tokenizer_model,
         merge_peers=not args.no_merge_peers,
     )
     json_path, markdown_path = write_chunks(chunked, args.output_dir)

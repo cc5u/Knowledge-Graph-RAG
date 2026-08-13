@@ -6,7 +6,9 @@ from typing import Any
 
 
 SCHEMA_VERSION = 2
-DEFAULT_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
+DEFAULT_TOKENIZER_MODEL = "BAAI/bge-small-en-v1.5"
+# Backward-compatible alias: this controls chunk sizing only, not vector embeddings.
+DEFAULT_EMBEDDING_MODEL = DEFAULT_TOKENIZER_MODEL
 
 
 def _document_id(source_file: str) -> str:

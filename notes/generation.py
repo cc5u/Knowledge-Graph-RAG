@@ -9,10 +9,11 @@ from ollama import Client
 from pydantic import ValidationError
 
 from embeddings.chroma_store import load_chunks
+from model_config import GENERATION_MODEL
 from .schema import GeneratedNoteContent, GeneratedNoteRecord
 
 
-DEFAULT_NOTE_MODEL = "qwen3.5-9b-32k"
+DEFAULT_NOTE_MODEL = GENERATION_MODEL
 SYSTEM_PROMPT = """Create a concise, high-quality study note using only the
 supplied parent source unit and its labeled retrieval segments. Do not add outside
 knowledge. Preserve important terminology and equations. Every key point, concept,

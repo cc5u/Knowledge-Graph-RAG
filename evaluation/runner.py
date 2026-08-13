@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from generation.grounded import answer_question
+from model_config import JUDGE_MODEL
 from storage.neo4j_store import Neo4jStore
 from .judge import judge_answer
 from .metrics import (
@@ -76,7 +77,7 @@ def run_evaluation(
     ollama_host: str,
     vector_results: int = 5,
     judge: bool = True,
-    judge_model: str = "qwen3.5-9b-32k",
+    judge_model: str = JUDGE_MODEL,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     rows = []
     details = []

@@ -8,7 +8,7 @@ query time:
 PDF -> standard/VLM Docling -> canonical DoclingDocument
                               |-> parent note units -> Qwen generated notes
                               `-> retrieval segments
-                                  |-> BGE embeddings -> ChromaDB
+                                  |-> Nomic embeddings -> ChromaDB
                                   `-> Qwen extraction -> Neo4j
 
 Question -> Chroma semantic search -> source chunk IDs
@@ -29,6 +29,8 @@ Install and start Ollama separately, then create the project model:
 
 ```bash
 ollama create qwen3.5-9b-32k -f Modelfile.qwen3.5-9b-32k
+ollama pull nomic-embed-text
+ollama pull gemma3:12b
 python scripts/check_ollama.py
 ```
 
@@ -50,9 +52,9 @@ context with a 1,000-token first attempt and a 1,600-token retry. Note generatio
 retains the full 32,768-token context for larger parent source units.
 
 The first Docling parse downloads the official layout and table model weights.
-The first chunking/embedding run downloads `BAAI/bge-small-en-v1.5` from
-Hugging Face. After that, parsing, embedding generation, and knowledge extraction
-run locally.
+Chunk sizing uses the `BAAI/bge-small-en-v1.5` tokenizer, while retrieval uses
+Ollama `nomic-embed-text:latest`. The tokenizer is only a boundary-counting
+implementation detail and is not the vector embedding model.
 
 The Neo4j service runs in Docker. Create the ignored local environment file and
 start it with:
@@ -124,7 +126,8 @@ Outputs:
 - `data/processed/CH0.chunks.md`: parent note units and retrieval boundaries
 
 For Docling artifacts, the `HybridChunker` uses the tokenizer from
-`BAAI/bge-small-en-v1.5`. The artifact contains:
+`BAAI/bge-small-en-v1.5`. Pass `--tokenizer-model` to change this independently
+of the vector embedding model. The artifact contains:
 
 - `notes`: coherent, larger source units intended to become user-facing notes;
 - `chunks`: smaller retrieval segments indexed by ChromaDB;
@@ -161,8 +164,13 @@ python -m embeddings.cli index data/processed/CH0.chunks.json \
   --replace-documents
 ```
 
-This encodes chunk text with `BAAI/bge-small-en-v1.5`, L2-normalizes the vectors,
-and idempotently upserts them into the persistent database at `data/chroma/`.
+This encodes documents with `nomic-embed-text:latest` and the required
+`search_document:` prefix, then idempotently upserts the unit-normalized vectors
+into the persistent database at `data/chroma/`. Queries use the corresponding
+`search_query:` prefix. The Chroma collection stores a fingerprint covering the
+resolved Ollama model digest, dimensions, prefixes, input template, truncation,
+and distance function; a populated incompatible or legacy collection is rejected
+instead of silently mixing vector spaces.
 Running the same command again updates the same chunk IDs instead of creating
 duplicates. `--replace-documents` first removes every existing vector with the
 same document ID. Use it whenever reparsing or rechunking can change chunk IDs;
@@ -263,7 +271,8 @@ python -m retrieval.cli \
 
 The retriever performs these operations:
 
-1. Embed the question with the same BGE model used during indexing.
+1. Embed the question with the same Nomic model and versioned specification used
+   during indexing.
 2. Retrieve the closest source chunks from ChromaDB.
 3. Use the returned chunk IDs to find their `MENTIONS` entities in Neo4j.
 4. Expand those entities over one or two `RELATED` hops.
@@ -331,6 +340,30 @@ The multi-hop question is the differentiator: vector search retrieved one of two
 gold chunks, while graph expansion recovered the second. This is only a smoke
 benchmark; draw project conclusions after running and reviewing the full question
 set.
+
+### Controlled CH4-CH5 retrieval experiment
+
+To isolate the RAG comparison from OCR/VLM differences, reuse the eight preserved
+Architecture2 Docling block manifests and apply Architecture1's section-aware
+chunking. This creates a separate 126-chunk collection and does not modify either
+architecture's existing index:
+
+```bash
+python -m evaluation.architecture1_prepare
+python -m evaluation.architecture1_retrieval
+```
+
+The second command evaluates the 36 answerable reviewed questions. Since the two
+architectures have different retrieval IDs, relevance is bridged using the source
+file and page provenance of each reviewed Architecture2 gold concept. The report
+is written to `output/architecture1/retrieval_evaluation.json`.
+
+On the eight-PDF corpus, controlled Nomic Architecture1 obtained Precision@5
+0.350, provenance Recall@5 0.860, MRR@5 0.850, and HitRate@5 0.944. A read-only
+before/after audit of the original BGE model on exactly the same chunks obtained
+0.328, 0.875, 0.806, and 0.972 respectively. Nomic therefore improves early
+ranking and precision but is not an overall recall upgrade; it is selected to
+control the embedding variable across architectures.
 
 ## Why keep both databases?
 
