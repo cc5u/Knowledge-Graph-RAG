@@ -3,9 +3,28 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+# Secrets. Both patterns are needed: ".env" alone does not match ".env.local"
+# or ".env.production", and this project keeps NEO4J_PASSWORD in one of these.
+# Templates are the exception -- they carry no real values and should ship.
 .env
+.env.*
+!.env.example
+!*.env.example
 .venv/
 
 # Runtime artifacts
 uploads/
 output/
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+
+# Editors
+.idea/
+.vscode/
+
+# Local archives and logs
+*.zip
+*.log
