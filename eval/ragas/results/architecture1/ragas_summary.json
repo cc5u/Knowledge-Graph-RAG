@@ -1,0 +1,16 @@
+{
+  "hybrid": {
+    "questions": 40,
+    "faithfulness": 0.9340972222222221,
+    "factual_correctness": 0.8455,
+    "context_precision": 0.799007759341067,
+    "context_recall": 0.9916666666666666
+  },
+  "vector": {
+    "questions": 40,
+    "faithfulness": 0.8919668872793872,
+    "factual_correctness": 0.808,
+    "context_precision": 0.8371874999740946,
+    "context_recall": 1.0
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "hybrid": {
+    "questions": 40,
+    "successful": 40,
+    "id_context_precision": 0.1,
+    "id_context_recall": 0.5180555555555555,
+    "retrieval_seconds": 0.04602559265040327,
+    "graph_seconds": 0.03676181255286792,
+    "generation_seconds": 21.00374684892595,
+    "total_seconds": 21.086602233344458
+  },
+  "vector": {
+    "questions": 40,
+    "successful": 40,
+    "id_context_precision": 0.18333333333333335,
+    "id_context_recall": 0.4962962962962963,
+    "retrieval_seconds": 0.042701068792666774,
+    "graph_seconds": 3.550958354026079e-07,
+    "generation_seconds": 16.96944304372737,
+    "total_seconds": 17.012197644750994
+  }
+}

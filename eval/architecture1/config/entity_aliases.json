@@ -1,0 +1,26 @@
+{
+  "aliases": [
+    {
+      "canonical": "Variational Autoencoder",
+      "type": "METHOD",
+      "aliases": [
+        "VAE",
+        "VAEs",
+        "Variational AE",
+        "Variational AEs",
+        "Variational Autoencoders"
+      ]
+    },
+    {
+      "canonical": "Generative Adversarial Network",
+      "type": "METHOD",
+      "aliases": [
+        "GAN",
+        "GANs",
+        "Generative Adversarial Net",
+        "Generative Adversarial Nets",
+        "Generative Adversarial Networks"
+      ]
+    }
+  ]
+}

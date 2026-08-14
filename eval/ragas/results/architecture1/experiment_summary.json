@@ -1,0 +1,16 @@
+{
+  "hybrid": {
+    "questions": 40,
+    "successful": 40,
+    "retrieval_seconds": 0.09378995,
+    "generation_seconds": 74.597955925,
+    "total_seconds": 74.69174587500001
+  },
+  "vector": {
+    "questions": 40,
+    "successful": 40,
+    "retrieval_seconds": 0.064683475,
+    "generation_seconds": 81.348305425,
+    "total_seconds": 81.4129889
+  }
+}

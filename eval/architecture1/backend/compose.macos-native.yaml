@@ -1,0 +1,8 @@
+services:
+  api:
+    volumes:
+      - ../uploads/architecture1:/app/uploads/architecture1
+      - ../output/architecture1/backend:/app/output/architecture1/backend
+
+  worker:
+    profiles: [docker-worker]
