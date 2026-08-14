@@ -1,4 +1,4 @@
-"""Analyzes eval/scalability_results.csv (produced by check_scalability.py) to
+"""Analyzes eval/scalability/scalability_results.csv (produced by check_scalability.py) to
 characterize how indexing time grows as the corpus grows, and which resulting
 graph/concept metric best explains that growth.
 
@@ -10,7 +10,7 @@ since those define the container image and this is a host-side analysis tool).
     pip install pandas numpy matplotlib
 
 Usage:
-    python eval/analyze_scalability.py [--csv PATH] [--out-dir DIR]
+    python eval/scalability/analyze_scalability.py [--csv PATH] [--out-dir DIR]
 
 Note on column naming: despite the header, the "notes" column in the CSV holds
 the step index / cumulative PDF count (1..12), not a note count — the actual
@@ -28,9 +28,9 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CSV = ROOT / "eval" / "scalability_results.csv"
-DEFAULT_OUT_DIR = ROOT / "eval" / "plots"
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CSV = ROOT / "eval" / "scalability" / "scalability_results.csv"
+DEFAULT_OUT_DIR = ROOT / "eval" / "scalability" / "plots"
 
 TIME_COLUMNS = ["time_extract", "time_resolve", "time_total"]
 METRIC_COLUMNS = ["concepts", "entities", "related_edges", "partof_edges", "candidate_pairs"]
@@ -291,7 +291,7 @@ def main() -> None:
 
     if not args.csv.exists():
         raise FileNotFoundError(
-            f"{args.csv} not found — run eval/check_scalability.py inside the backend "
+            f"{args.csv} not found — run eval/scalability/check_scalability.py inside the backend "
             "container first to generate it."
         )
 

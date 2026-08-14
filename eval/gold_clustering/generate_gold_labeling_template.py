@@ -1,19 +1,19 @@
 """Generates a CSV template for hand-labeling gold entities over the eval corpus's extracted
-concept notes. The filled-in result feeds eval/evaluate_gold_entities.py.
+concept notes. The filled-in result feeds eval/gold_clustering/evaluate_gold_entities.py.
 
 Runs inside the backend container — extractor/entity_resolution output lives in the `output`
 Docker named volume (see backend/compose.yaml), not a host bind mount, so this can't run on
-the host. Same execution model as eval/check_scalability.py:
-    docker exec ece1508-rag-worker-1 python eval/generate_gold_labeling_template.py
+the host. Same execution model as eval/scalability/check_scalability.py:
+    docker exec ece1508-rag-worker-1 python eval/gold_clustering/generate_gold_labeling_template.py
 
 Then copy the result out to the host:
-    docker cp ece1508-rag-worker-1:/app/eval/gold_labeling_template.csv eval/gold_labeling_template.csv
+    docker cp ece1508-rag-worker-1:/app/eval/gold_clustering/gold_labeling_template.csv eval/gold_clustering/gold_labeling_template.csv
 
-Open eval/gold_labeling_template.csv and review the `term` column (pre-filled with each note's
+Open eval/gold_clustering/gold_labeling_template.csv and review the `term` column (pre-filled with each note's
 title as a starting guess — the canonical terminology name the note is about, e.g. "Binary
 Search Tree"). Edit only where needed: normalize wording so notes meant to be the same term use
-identical text, and give distinct terms distinct text. Save as eval/gold_labels.csv (commit it —
-unlike eval/corpus/*.pdf and eval/plots/*.png, this is small, human-authored gold data, not a
+identical text, and give distinct terms distinct text. Save as eval/gold_clustering/gold_labels.csv (commit it —
+unlike eval/scalability/corpus/*.pdf and eval/scalability/plots/*.png, this is small, human-authored gold data, not a
 generated/input artifact).
 
 Gold entities are derived (by evaluate_gold_entities.py, not here) as one cluster per distinct
@@ -29,7 +29,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from backend.config import get_settings  # noqa: E402
@@ -37,7 +37,7 @@ from entity_resolution.schema import EntityResolutionManifest  # noqa: E402
 from extractor.loader import load_concepts  # noqa: E402
 from extractor.schema import ExtractionManifest  # noqa: E402
 
-OUTPUT_CSV = ROOT / "eval" / "gold_labeling_template.csv"
+OUTPUT_CSV = ROOT / "eval" / "gold_clustering" / "gold_labeling_template.csv"
 SNIPPET_CHARS = 200
 
 _CHAPTER_RE = re.compile(r"^(CH\d+)", re.IGNORECASE)
@@ -109,7 +109,7 @@ def main() -> None:
         writer.writerows(rows)
 
     print(f"wrote {len(rows)} rows to {OUTPUT_CSV}")
-    print("next: docker cp ece1508-rag-worker-1:/app/eval/gold_labeling_template.csv eval/gold_labeling_template.csv")
+    print("next: docker cp ece1508-rag-worker-1:/app/eval/gold_clustering/gold_labeling_template.csv eval/gold_clustering/gold_labeling_template.csv")
 
 
 if __name__ == "__main__":

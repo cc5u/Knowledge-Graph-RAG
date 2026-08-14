@@ -6,7 +6,7 @@ Runs on the host (only needs `requests`); the stack must already be up:
     docker compose -f backend/compose.yaml -f backend/compose.nvidia.yaml up -d
 
 Usage:
-    python eval/run_api_indexing_timing.py [--base-url http://localhost:8000]
+    python eval/scalability/run_api_indexing_timing.py [--base-url http://localhost:8000]
 """
 
 import argparse
@@ -16,9 +16,9 @@ from pathlib import Path
 
 import requests
 
-ROOT = Path(__file__).resolve().parents[1]
-CORPUS_DIR = ROOT / "eval" / "corpus"
-RESULTS_CSV = ROOT / "eval" / "api_indexing_timing_results.csv"
+ROOT = Path(__file__).resolve().parents[2]
+CORPUS_DIR = ROOT / "eval" / "scalability" / "corpus"
+RESULTS_CSV = ROOT / "eval" / "scalability" / "api_indexing_timing_results.csv"
 
 DOCS_IN_ORDER = [
     "CH2_Sec1.pdf", "CH2_Sec2.pdf", "CH2_Sec3.pdf",

@@ -1,7 +1,8 @@
 """One-off script that applies the hand-reviewed term assignments (see the conversation that
-produced eval/gold_labels.csv) to eval/gold_sample_working.csv and writes eval/gold_labels.csv.
-Not part of the reusable eval tooling -- eval/generate_gold_labeling_template.py is the
-reusable template generator; this script just materializes one particular manual review pass.
+produced eval/gold_clustering/gold_labels.csv) to eval/gold_clustering/gold_sample_working.csv and writes
+eval/gold_clustering/gold_labels.csv. Not part of the reusable eval tooling --
+eval/gold_clustering/generate_gold_labeling_template.py is the reusable template generator;
+this script just materializes one particular manual review pass.
 """
 
 import csv

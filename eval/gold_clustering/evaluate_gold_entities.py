@@ -1,19 +1,19 @@
 """Compares entity_resolution's predicted output (resolved_entities.json) against a hand-
-labeled gold partition (eval/gold_labels.csv, produced by generate_gold_labeling_template.py).
+labeled gold partition (eval/gold_clustering/gold_labels.csv, produced by generate_gold_labeling_template.py).
 
-Runs on the host — pure stdlib + eval/coref_metrics.py (numpy, scipy), no project import
-dependency, mirroring eval/analyze_scalability.py's host-side pattern. Both input files must
-first be copied out of the container (see eval/generate_gold_labeling_template.py's docstring
+Runs on the host — pure stdlib + eval/gold_clustering/coref_metrics.py (numpy, scipy), no project import
+dependency, mirroring eval/scalability/analyze_scalability.py's host-side pattern. Both input files must
+first be copied out of the container (see eval/gold_clustering/generate_gold_labeling_template.py's docstring
 for the docker cp commands — copy resolved_entities.json the same way, from
 /app/output/entity_resolution/resolved_entities.json).
 
-Requires: numpy, scipy (not part of backend/requirements*.txt — see eval/coref_metrics.py).
+Requires: numpy, scipy (not part of backend/requirements*.txt — see eval/gold_clustering/coref_metrics.py).
     pip install numpy scipy
 
 Usage:
-    python eval/evaluate_gold_entities.py [--manifest PATH] [--gold PATH]
+    python eval/gold_clustering/evaluate_gold_entities.py [--manifest PATH] [--gold PATH]
 
-Gold rule (the same one used to fill in eval/gold_labels.csv): two concept notes are the same
+Gold rule (the same one used to fill in eval/gold_clustering/gold_labels.csv): two concept notes are the same
 gold entity if they share both chapter and term; related if they share only term (different
 chapter); unrelated otherwise.
 
@@ -34,9 +34,9 @@ from pathlib import Path
 
 from coref_metrics import b_cubed, ceafe, f1, muc
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_MANIFEST = ROOT / "eval" / "resolved_entities.json"
-DEFAULT_GOLD = ROOT / "eval" / "gold_labels.csv"
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_MANIFEST = ROOT / "eval" / "gold_clustering" / "resolved_entities.json"
+DEFAULT_GOLD = ROOT / "eval" / "gold_clustering" / "gold_labels.csv"
 
 RELATIONS = ("same_entity", "related", "unrelated")
 
@@ -189,7 +189,7 @@ def main() -> None:
     if not args.manifest.exists():
         raise SystemExit(f"manifest not found: {args.manifest} (did you docker cp it out?)")
     if not args.gold.exists():
-        raise SystemExit(f"gold labels not found: {args.gold} (see eval/generate_gold_labeling_template.py)")
+        raise SystemExit(f"gold labels not found: {args.gold} (see eval/gold_clustering/generate_gold_labeling_template.py)")
 
     gold = load_gold(args.gold)
     predicted_clusters, relation_pairs = load_predicted(args.manifest)

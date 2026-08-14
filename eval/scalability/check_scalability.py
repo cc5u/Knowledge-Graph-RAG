@@ -1,7 +1,7 @@
 """One-shot scalability diagnostic: feeds the 12-doc eval corpus through
 ingest -> extract -> entity_resolution incrementally (1 doc, then 2, ... up to 12),
 timing the ingest+extract stage separately from entity_resolution, and recording growth
-metrics to eval/scalability_results.csv.
+metrics to eval/scalability/scalability_results.csv.
 
 Note: "ingest+extract" is timed as a single block (time_extract) — there is no separate
 ingest-only timer. It can't be reconstructed after the fact either: ingest_file()'s Docling
@@ -19,7 +19,7 @@ share the same image, but only worker gets GPU/CUDA when backend/compose.nvidia.
 applied (see backend/README.md) — ingest's Docling stage runs on CPU in the api container
 even with the nvidia overlay up. Run inside worker for GPU-accelerated (production-matching)
 timing, or api only if you deliberately want a CPU-only baseline:
-    docker exec ece1508-rag-worker-1 python eval/check_scalability.py
+    docker exec ece1508-rag-worker-1 python eval/scalability/check_scalability.py
 """
 
 import csv
@@ -27,7 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 import ollama  # noqa: E402
@@ -41,8 +41,8 @@ from ingest.docling_config import build_converter  # noqa: E402
 from ingest.pipeline import ingest_file  # noqa: E402
 from vectorstore.pipeline import rebuild_vectorstore  # noqa: E402
 
-CORPUS_DIR = ROOT / "eval" / "corpus"
-RESULTS_CSV = ROOT / "eval" / "scalability_results.csv"
+CORPUS_DIR = ROOT / "eval" / "scalability" / "corpus"
+RESULTS_CSV = ROOT / "eval" / "scalability" / "scalability_results.csv"
 
 DOCS_IN_ORDER = [
     "CH2_Sec1.pdf", "CH2_Sec2.pdf", "CH2_Sec3.pdf",

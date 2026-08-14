@@ -10,7 +10,7 @@ Vendored instead of depending on `pip install coval`: the PyPI package name "cov
 squatted by an unrelated project (an "intelligent code generation" tool), not this scorer —
 `pip install coval` would silently install the wrong, unrelated package.
 
-Requires: numpy, scipy (host-side only — see eval/evaluate_gold_entities.py, which is the
+Requires: numpy, scipy (host-side only — see eval/gold_clustering/evaluate_gold_entities.py, which is the
 only caller; not part of backend/requirements*.txt since those define the container image).
 
 All three metrics take clusters as lists of hashable mention ids (here, concept_ids) and a

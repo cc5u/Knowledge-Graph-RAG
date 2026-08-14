@@ -3,7 +3,7 @@
 
 Runs inside the backend container — answer_question needs Chroma (vectorstore) and Neo4j
 (graph expansion), which live in the `output` Docker named volume (see backend/compose.yaml),
-not a host bind mount. Same execution model as eval/check_scalability.py:
+not a host bind mount. Same execution model as eval/scalability/check_scalability.py:
     docker exec ece1508-rag-worker-1 python eval/RAG/run_rag_eval.py
 
 Then copy the result out to the host:
