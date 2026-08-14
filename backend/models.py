@@ -51,6 +51,41 @@ class JobStatusResponse(BaseModel):
     ended_at: str | None = None
 
 
+class ConceptDetail(BaseModel):
+    concept_id: str
+    title: str
+    body: str
+    tags: list[str] = Field(default_factory=list)
+    source_doc_id: str = ""
+    source_pages: list[int] = Field(default_factory=list)
+    source_filename: str = ""
+
+
+class RelatedEntity(BaseModel):
+    entity_id: str
+    title: str
+
+
+class PageImage(BaseModel):
+    """A rendered scan of one source page, fetchable from /api/v1/pages."""
+
+    doc_id: str
+    source_filename: str = ""
+    page_number: int
+    width: int = 0
+    height: int = 0
+
+
+class EntityDetailResponse(BaseModel):
+    entity_id: str
+    title: str
+    tags: list[str] = Field(default_factory=list)
+    concepts: list[ConceptDetail] = Field(default_factory=list)
+    related: list[RelatedEntity] = Field(default_factory=list)
+    source_excerpt: str = ""
+    page_images: list[PageImage] = Field(default_factory=list)
+
+
 class QuestionRequest(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     n_results: int = Field(default=5, ge=1, le=20)

@@ -3,7 +3,13 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+# Secrets. Both patterns are needed: ".env" alone does not match ".env.local"
+# or ".env.production", and this project keeps NEO4J_PASSWORD in one of these.
+# Templates are the exception -- they carry no real values and should ship.
 .env
+.env.*
+!.env.example
+!*.env.example
 .venv/
 
 # Runtime artifacts
@@ -26,3 +32,16 @@ eval/gold_clustering/resolved_entities.json
 # RAG eval: regeneratable via docker exec/docker cp (see eval/RAG/run_rag_eval.py) — only
 # eval/RAG/rag_eval_scored.csv (the scored summary) is committed.
 eval/RAG/rag_eval_raw.json
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+
+# Editors
+.idea/
+.vscode/
+
+# Local archives and logs
+*.zip
+*.log

@@ -38,7 +38,7 @@ PyTorch build with an NVIDIA CUDA build.
 3. Create the local Compose environment file:
 
    ```bash
-   cp backend/.env.example backend/.env
+   cp backend/.env backend/.env
    ```
 
    Change `NEO4J_PASSWORD`. Do not commit `backend/.env`.

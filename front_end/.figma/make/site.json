@@ -1,0 +1,10 @@
+{
+  "description": "This AI-enhanced note-taking app streamlines knowledge management with a modular dashboard, smart linking, and dynamic synthesis for efficient learning.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
