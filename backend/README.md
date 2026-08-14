@@ -38,7 +38,7 @@ PyTorch build with an NVIDIA CUDA build.
 3. Create the local Compose environment file:
 
    ```bash
-   cp backend/.env backend/.env
+   cp backend/.env.example backend/.env
    ```
 
    Change `NEO4J_PASSWORD`. Do not commit `backend/.env`.
@@ -206,7 +206,7 @@ GET /health/ready  API can reach Redis and accept jobs
 | `RAG_QUEUE_NAME` | `indexing` | RQ queue name |
 | `RAG_UPLOAD_DIR` | `<repo>/uploads` | Durable uploaded files |
 | `RAG_OUTPUT_DIR` | `<repo>/output` | Pipeline manifests and Chroma data |
-| `RAG_ALLOWED_ORIGINS` | localhost ports 3000 and 5173 | Browser CORS origins |
+| `RAG_ALLOWED_ORIGINS` | localhost ports 3000, 5173, and 8443 | Browser CORS origins |
 | `RAG_MAX_FILES` | `10` | Maximum files per job |
 | `RAG_MAX_UPLOAD_BYTES` | `52428800` | Per-file byte limit |
 | `RAG_JOB_TIMEOUT_SECONDS` | `14400` | Maximum indexing runtime |
