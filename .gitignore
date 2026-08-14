@@ -9,3 +9,19 @@ __pycache__/
 # Runtime artifacts
 uploads/
 output/
+
+# Eval test corpus (copyrighted source PDFs, not code)
+eval/corpus/
+
+# Eval analysis output (generated plots)
+eval/plots/
+
+# Gold-clustering eval: regeneratable via docker exec/docker cp (see
+# eval/generate_gold_labeling_template.py) — only eval/gold_labels.csv (the curated result)
+# and eval/gold_sample_working.csv (the reviewed sample it was built from) are committed.
+eval/gold_labeling_template.csv
+eval/resolved_entities.json
+
+# RAG eval: regeneratable via docker exec/docker cp (see eval/RAG/run_rag_eval.py) — only
+# eval/RAG/rag_eval_scored.csv (the scored summary) is committed.
+eval/RAG/rag_eval_raw.json

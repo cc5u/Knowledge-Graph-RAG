@@ -1,0 +1,97 @@
+concept_id,chapter,term,title,predicted_entity_id
+418354a23b2df462-003-00,CH2,Naive Bayes: Historical Origin,Foundational Origin of Naive Bayes,entity-f4ba197e9789080e
+418354a23b2df462-007-01,CH2,Naive Bayes: Conditional Independence Definition,The Naive Bayes Model,entity-f4ba197e9789080e
+418354a23b2df462-003-03,CH2,Supervised Learning Objective: Classifier from Data,Objective: Learning a Classifier,entity-207f1e721bca4b6f
+418354a23b2df462-004-00,CH2,Discriminative Model Definition (P(y|x)),Discriminative Models,entity-207f1e721bca4b6f
+9e7bcc71cb2430f3-013-02,CH2,Discriminative Model Definition (P(y|x)),Learning Conditional Probability P(y|x),entity-207f1e721bca4b6f
+9e7bcc71cb2430f3-013-03,CH2,Discriminative Model Definition (P(y|x)),Discriminative Learning Models,entity-207f1e721bca4b6f
+9e7bcc71cb2430f3-027-03,CH2,Discriminative Model Definition (P(y|x)),Discriminative Modeling Hypothesis,entity-207f1e721bca4b6f
+418354a23b2df462-006-00,CH2,"Generative Model Definition (P(x|y), P(y))",Bayesian Formulation for Tabular Generative Learning,entity-858049cf1cf5d989
+418354a23b2df462-006-02,CH2,Generative Modeling: Zero-Numerator Estimation Problem,The Zero-Numerator Problem in Conditional Distributions,entity-858049cf1cf5d989
+418354a23b2df462-019-02,CH2,"Generative Model Definition (P(x|y), P(y))",Generative Modeling Framework,entity-858049cf1cf5d989
+418354a23b2df462-020-00,CH2,Generative vs Discriminative: Two-Pixel Worked Example,Atomic Concept: Generative vs Discriminative Model Comparison,entity-858049cf1cf5d989
+f965fc9b26af6b71-025-00,CH2,"Generative Model Definition (P(x|y), P(y))",Parametric Generative Approximation,entity-858049cf1cf5d989
+418354a23b2df462-006-03,CH2,Naive Bayes: Conditional Independence Definition,Naive Bayes Model Structure,entity-46ed042cba638469
+418354a23b2df462-007-00,CH2,Naive Bayes: Conditional Independence Definition,Tabular Generative Modeling via Simplifying Assumptions,entity-46ed042cba638469
+418354a23b2df462-014-00,CH2,Naive Bayes: Probability Estimation by Counting (Example),Naive Bayes Estimation,entity-46ed042cba638469
+418354a23b2df462-019-01,CH2,Naive Bayes: Probability Estimation by Counting (Example),Naive Bayes Example Application,entity-46ed042cba638469
+418354a23b2df462-022-00,CH2,Naive Bayes: Classification via Posterior Comparison,Naive Bayes Classification Framework,entity-46ed042cba638469
+418354a23b2df462-012-00,CH2,Generative vs Discriminative: Two-Pixel Worked Example,Bayesian Approach to Classification,entity-ae7410a8d3025ee9
+418354a23b2df462-017-02,CH2,Generative vs Discriminative: Two-Pixel Worked Example,Example: Bayes vs Discriminative,entity-ae7410a8d3025ee9
+418354a23b2df462-021-00,CH2,Generative vs Discriminative: Two-Pixel Worked Example,Generative vs Discriminative Models,entity-ae7410a8d3025ee9
+418354a23b2df462-003-01,CH2,Cat/Dog Image Classification Setup,Single-Channel Image Classification Setup,entity-2a6a06d8d8f82d71
+418354a23b2df462-007-02,CH2,Tabular Data Matrix Representation,Matrix Representation of Feature Independence,entity-1a216ee0d8dc2fef
+418354a23b2df462-023-04,CH2,Textual Metadata for Image Identification,Role of Textual Metadata Identification,entity-effb7785d459b13b
+9e7bcc71cb2430f3-007-00,CH2,Regression Hypothesis Function,Hypothesis Formulation in Regression,entity-3b607da2cde6a962
+9e7bcc71cb2430f3-013-00,CH2,Parameterized Model Hypothesis for Distribution Approximation,Learning Data Distribution via Hypothesized Models,entity-2068b456418b8053
+9e7bcc71cb2430f3-024-01,CH2,Parameterized Model Hypothesis for Distribution Approximation,Parameterized Model Hypothesis,entity-7363260fb9a28f52
+f965fc9b26af6b71-002-01,CH2,Text as Linguistic Modality,Linguistic Modality of Text,entity-b213e80793114a0e
+f965fc9b26af6b71-008-02,CH2,Low-Resolution Bitmap Image Example,Low-Resolution Bitmap Imagery,entity-08c3e44afcacae3f
+f965fc9b26af6b71-011-02,CH2,Data Space vs Modeling Distribution,Distinction Between Data Space and Modeling Distribution,entity-135bd4faa374d455
+f965fc9b26af6b71-018-00,CH2,Non-uniform Pixel Probability Distribution,Non-uniform Probability Distributions in Pixel Digits,entity-14167e76e45459b7
+0d7ce58128fff9cd-003-01,CH3,Normalization Axiom of Probability Distributions,Normalization Condition for Distributions,entity-859dc122dc1b5c4e
+0d7ce58128fff9cd-005-02,CH3,Partition Function Z (Normalization Constant),Partition Function as Sum of Exponentials,entity-859dc122dc1b5c4e
+0d7ce58128fff9cd-009-01,CH3,Partition Function Z (Normalization Constant),Partition Function (Normalization Term),entity-859dc122dc1b5c4e
+0d7ce58128fff9cd-004-00,CH3,Boltzmann/Energy-Based Distribution Definition (exp(-energy)/Z),Exponential Transform in Energy-Based Models,entity-59918b975a0040be
+0d7ce58128fff9cd-004-03,CH3,Boltzmann/Energy-Based Distribution Definition (exp(-energy)/Z),Construction of Boltzmann Distribution from Energy Functions,entity-59918b975a0040be
+0d7ce58128fff9cd-005-03,CH3,Boltzmann/Energy-Based Distribution Definition (exp(-energy)/Z),Foundation of Energy-Based Models (EBMs),entity-59918b975a0040be
+0d7ce58128fff9cd-007-02,CH3,Temperature Parameter in Boltzmann/EBM Distribution,Temperature-Dependent Probability Decay,entity-59918b975a0040be
+0d7ce58128fff9cd-061-00,CH3,Boltzmann/Energy-Based Distribution Definition (exp(-energy)/Z),EBMs Define Models via Boltzmann Distribution,entity-59918b975a0040be
+4e8fdd91177af119-002-03,CH3,Boltzmann/Energy-Based Distribution Definition (exp(-energy)/Z),Energy-Based Modeling Strategy,entity-59918b975a0040be
+0d7ce58128fff9cd-004-01,CH3,Temperature Parameter in Boltzmann/EBM Distribution,Temperature Parameterization,entity-4d43c19fc192f8a5
+0d7ce58128fff9cd-018-05,CH3,Temperature Parameter in Boltzmann/EBM Distribution,Temperature Parameter in EBM Frameworks,entity-4d43c19fc192f8a5
+0d7ce58128fff9cd-004-02,CH3,Partition Function Z (Normalization Constant),Marginalization and Partition Function,entity-395dca059fa7feb6
+0d7ce58128fff9cd-005-01,CH3,Partition Function Z (Normalization Constant),Normalization to Unity via Partition Function,entity-395dca059fa7feb6
+0d7ce58128fff9cd-007-01,CH3,Partition Function Z (Normalization Constant),Normalization via Partition Function,entity-395dca059fa7feb6
+0d7ce58128fff9cd-007-00,CH3,Boltzmann Distribution Definition (Thermal Equilibrium),Definition of the Boltzmann Distribution,entity-594b7a15ac2f8747
+0d7ce58128fff9cd-008-00,CH3,Boltzmann Distribution Definition (Thermal Equilibrium),Boltzmann Distribution as a Thermodynamic Solution,entity-594b7a15ac2f8747
+0d7ce58128fff9cd-009-00,CH3,Energy Function f_w(x) (General Definition),Energy Model,entity-594b7a15ac2f8747
+0d7ce58128fff9cd-046-01,CH3,Boltzmann Machine Energy Function (Quadratic Form -W x^T x),Energy Function Structure via Weight Matrix,entity-594b7a15ac2f8747
+0d7ce58128fff9cd-008-01,CH3,Energy Function f_w(x) (General Definition),Hamiltonian Energy Description in Statistical Systems,entity-f84080141c7ae239
+0d7ce58128fff9cd-016-01,CH3,Boltzmann Machines as a Class of EBMs,Boltzmann Machines (BM) as Fundamental EBMs,entity-f84080141c7ae239
+0d7ce58128fff9cd-018-01,CH3,Boltzmann Machine Energy Function (Quadratic Form -W x^T x),Boltzmann Distribution Energy Function,entity-f84080141c7ae239
+0d7ce58128fff9cd-018-03,CH3,Boltzmann Machine Weight Matrix Symmetry,Weight Matrix Symmetry Constraint,entity-f84080141c7ae239
+0d7ce58128fff9cd-018-07,CH3,Boltzmann Machines as a Class of EBMs,Energy-Based Generative Modeling,entity-f84080141c7ae239
+0d7ce58128fff9cd-018-08,CH3,Energy Function f_w(x) (General Definition),Input-to-State Mapping Function f_W(x),entity-f84080141c7ae239
+0d7ce58128fff9cd-020-02,CH3,Boltzmann Machine: Non-Binary Discrete Data Extension,Extension to Discrete Non-Binary Data Spaces,entity-f84080141c7ae239
+0d7ce58128fff9cd-046-02,CH3,Boltzmann Machine Weight Matrix Symmetry,Symmetry Property of Weight Matrices,entity-f84080141c7ae239
+0d7ce58128fff9cd-003-00,CH3,Non-negativity Axiom of Probability Distributions,Non-negativity of Distributions,entity-cb0dda2122432f61
+0d7ce58128fff9cd-039-00,CH3,MCMC Markov Chain Convergence,Markov Chain Convergence in MCMC,entity-ce34b02866204871
+0d7ce58128fff9cd-060-00,CH3,EBM Generation: Contrastive Sampling Limitation,Limitation of Contrastive Sampling in Generation,entity-b0179c028a0968c3
+4e8fdd91177af119-025-02,CH3,Autoregressive Generation: High-Resolution Computational Cost,High Computational Cost for High-Resolution Imaging,entity-abc2a4694dc4bcc7
+4e8fdd91177af119-041-02,CH3,Autoregressive Generation: Softmax Output Normalization,Autoregressive Generation via Softmax Normalization,entity-9b55dd07089a8d81
+4e8fdd91177af119-062-01,CH3,Autoregressive LSTM: Zero Initial Hidden State,Hidden State Initialization with Zero Input,entity-daaf5f45aaa7f2de
+7f0a596d7687484c-005-00,CH3,Binary Variable Sampling via Thresholding,Sampling a Binary Variable via Thresholding,entity-1b6cab3deffac592
+7f0a596d7687484c-024-00,CH3,Model-Parameter-Dependent Estimate,Model Parameter Dependency of Estimate,entity-cb575148a29ef0da
+ac247fdc70e1828a-011-00,CH3,Non-Uniqueness of Latent Space Representations,Non-Uniqueness of Latent Spaces,entity-8d06e4a07ea1c612
+ac247fdc70e1828a-034-02,CH3,MLE Gradient: Inverse Jacobian Determinant Complexity,Computational Complexity of Inverse Jacobian and Determinant Gradients,entity-fdf7dff0e490a201
+0ed335b1e24597a7-004-00,CH6,Generic Diffusion SDE (dx = f dt + g dB),Generic Stochastic Differential Equation for Diffusion,entity-d5260584224e2165
+94950f49ce58b03b-008-01,CH6,Generic Diffusion SDE (dx = f dt + g dB),Physical Diffusion Mechanism,entity-d5260584224e2165
+0ed335b1e24597a7-004-01,CH6,Langevin Equation (Special Case of Diffusion SDE),Langevin Equation as a Special Case,entity-9def470d27d8976a
+94950f49ce58b03b-005-00,CH6,Langevin Equation (Special Case of Diffusion SDE),Langevin Equation for Particle Motion,entity-9def470d27d8976a
+94950f49ce58b03b-027-02,CH6,Score-Based Model: Direct Sampling Advantage,Direct Sampling Capability,entity-9def470d27d8976a
+0ed335b1e24597a7-004-02,CH6,Score-Based Diffusion Model Definition,Score-based Diffusion Models,entity-a4f0e9aa12f0909a
+0ed335b1e24597a7-004-03,CH6,Reverse Diffusion Process Definition,Reverse Diffusion Process,entity-a4f0e9aa12f0909a
+0ed335b1e24597a7-008-02,CH6,Reverse Diffusion Process Definition,Reverse Diffusion Process,entity-a4f0e9aa12f0909a
+0ed335b1e24597a7-011-00,CH6,Reverse Diffusion Process Definition,Constructing Reverse Diffusion from Forward Models,entity-a4f0e9aa12f0909a
+0ed335b1e24597a7-011-02,CH6,Score-Based Diffusion Model Definition,Score-Based Diffusion Frameworks,entity-a4f0e9aa12f0909a
+0ed335b1e24597a7-017-03,CH6,Score-Based Diffusion Model Definition,Score-Based Diffusion Models as a Class of Generative Model,entity-a4f0e9aa12f0909a
+94950f49ce58b03b-014-00,CH6,Score Function Modeling: Computational Advantages,Direct Modeling of the Score Function,entity-a4f0e9aa12f0909a
+94950f49ce58b03b-014-02,CH6,Score Function Modeling: Computational Advantages,Computational Advantages in Density Estimation,entity-a4f0e9aa12f0909a
+94950f49ce58b03b-020-01,CH6,Score Function Modeling: Computational Advantages,Utility of Normalization Independence in Deep Generative Models,entity-a4f0e9aa12f0909a
+9c518e8473efc691-003-00,CH6,Reverse Diffusion: Gaussian Conditional Parametrization,Reverse Diffusion as a Gaussian Conditional Distribution,entity-a4f0e9aa12f0909a
+9c518e8473efc691-005-04,CH6,DPM vs DDPM Terminology Distinction,DPM vs DDPM Distinction,entity-a4f0e9aa12f0909a
+9c518e8473efc691-006-03,CH6,DPM vs DDPM Terminology Distinction,DPM vs. DDPM Architectural Context,entity-a4f0e9aa12f0909a
+9c518e8473efc691-019-01,CH6,Direct Denoiser: Connection to Reverse Diffusion Step,Direct Denoiser Connection to Diffusion Steps,entity-a4f0e9aa12f0909a
+0ed335b1e24597a7-005-00,CH6,Forward SDE Discretization (Euler-Maruyama),Discretization of the Forward SDE,entity-37b1bf0f0a9fe97c
+0ed335b1e24597a7-005-01,CH6,Forward SDE Discretization (Euler-Maruyama),Definition of Drift and Diffusion Coefficients at Discrete Steps,entity-37b1bf0f0a9fe97c
+0ed335b1e24597a7-006-01,CH6,Forward Diffusion as Markov Chain,Forward Process as a Markov Chain,entity-f4511bec3a1ab752
+0ed335b1e24597a7-030-00,CH6,Denoising Pipeline for Decoding,Computational Denoising Pipeline for Decoding,entity-2c88f658dbbac13a
+4012dc25a0876e18-008-00,CH6,Improved DDPM Training Strategy,Improved DDPM Training Strategy,entity-e58291561d4183a7
+4012dc25a0876e18-011-03,CH6,Imagen: Transformer Language Model Integration,Transformer-Based Language Modeling Integration,entity-fde807d6b8d5df7b
+94950f49ce58b03b-007-01,CH6,Brownian Motion: Gaussian Increment Property,Gaussian Increment Property,entity-d6286e6f5b40894e
+94950f49ce58b03b-018-00,CH6,Score Function Definition (Gradient of Log-Density),Definition of Score Function,entity-99e28f9893c1e563
+9c518e8473efc691-008-00,CH6,DPM Loss: Scale Invariance,Scale Invariance of Expected Loss,entity-c52875ac094c3a58
+9c518e8473efc691-029-02,CH6,Mini-Batch Sampling Strategy,Batch Sampling Strategy,entity-e2ee7319ee422d56
+b4300562e2a41844-007-01,CH6,Probabilistic Diffusion Framework,Probabilistic Diffusion Framework,entity-a9e8ff0a54a75117
+b4300562e2a41844-022-00,CH6,Optimal Latent Posterior Definition,Posterior Definition as Optimal Latent Variable,entity-4b0de1afc9073ce0
