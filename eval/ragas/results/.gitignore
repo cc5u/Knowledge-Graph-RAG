@@ -1,0 +1,13 @@
+*
+!.gitignore
+!README.md
+!architecture1/
+!architecture2/
+!architecture1/README.md
+!architecture1/experiment_summary.json
+!architecture1/ragas_summary.json
+!architecture1/ragas_scores.csv
+!architecture2/README.md
+!architecture2/experiment_summary.json
+!architecture2/ragas_summary.json
+!architecture2/ragas_scores.csv

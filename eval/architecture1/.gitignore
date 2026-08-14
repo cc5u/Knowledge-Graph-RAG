@@ -1,0 +1,60 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Environments and secrets
+.env
+.env.*
+!.env.example
+!backend/.env.example
+!backend/.env.native.example
+.venv/
+venv/
+
+# Build artifacts and local logs
+build/
+dist/
+logs/
+*.log
+
+# Local model and database artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.bin
+*.pt
+*.pth
+*.safetensors
+
+# Raw and generated documents
+data/raw/*
+data/processed/*
+data/chroma/*
+data/extractions/*
+data/neo4j/*
+data/retrieval/*
+data/evaluation/*
+
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/chroma/.gitkeep
+!data/extractions/.gitkeep
+!data/neo4j/.gitkeep
+!data/retrieval/.gitkeep
+!data/evaluation/.gitkeep
+
+data/
+output/
+uploads/
