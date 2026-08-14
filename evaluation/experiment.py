@@ -130,7 +130,9 @@ def main() -> None:
         "--questions", type=Path, default=Path("evaluation/questions.jsonl")
     )
     parser.add_argument(
-        "--output", type=Path, default=Path("output/evaluation/raw_results.jsonl")
+        "--output",
+        type=Path,
+        default=Path("output/architecture2/backend/evaluation/raw_results.jsonl"),
     )
     parser.add_argument(
         "--persist-dir", type=Path, default=Path("output/vectorstore/chroma")

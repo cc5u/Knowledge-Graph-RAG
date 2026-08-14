@@ -41,7 +41,12 @@ def metric_arguments(metric_name: str, record: dict[str, Any]) -> dict[str, Any]
     return {field: common[field] for field in fields}
 
 
-def _build_scorers(metric_names: list[str], model: str, base_url: str):
+def _build_scorers(
+    metric_names: list[str],
+    model: str,
+    base_url: str,
+    max_tokens: int | None,
+):
     try:
         from openai import AsyncOpenAI
         from ragas.llms import llm_factory
@@ -65,12 +70,10 @@ def _build_scorers(metric_names: list[str], model: str, base_url: str):
     # OpenAI-compatible Ollama client must be asynchronous as well. A synchronous client
     # constructs successfully but makes every metric fail at scoring time.
     client = AsyncOpenAI(api_key="ollama", base_url=normalized_base_url)
-    llm = llm_factory(
-        model,
-        provider="openai",
-        client=client,
-        temperature=0,
-    )
+    model_args: dict[str, Any] = {"temperature": 0}
+    if max_tokens is not None:
+        model_args["max_tokens"] = max_tokens
+    llm = llm_factory(model, provider="openai", client=client, **model_args)
     factories = {
         "faithfulness": Faithfulness,
         "factual_correctness": FactualCorrectness,
@@ -146,10 +149,14 @@ def main() -> None:
         description="Score traced RAG experiment records with Ragas and an Ollama judge."
     )
     parser.add_argument(
-        "--input", type=Path, default=Path("output/evaluation/raw_results.jsonl")
+        "--input",
+        type=Path,
+        default=Path("output/architecture2/backend/evaluation/raw_results.jsonl"),
     )
     parser.add_argument(
-        "--output", type=Path, default=Path("output/evaluation/ragas_scores.jsonl")
+        "--output",
+        type=Path,
+        default=Path("output/architecture2/backend/evaluation/ragas_scores.jsonl"),
     )
     parser.add_argument(
         "--metrics",
@@ -159,11 +166,20 @@ def main() -> None:
     )
     parser.add_argument(
         "--judge-model",
-        default=os.environ.get("RAGAS_JUDGE_MODEL", "qwen3.5-9b-32k:latest"),
+        default=os.environ.get("RAGAS_JUDGE_MODEL", "gemma3:4b"),
     )
     parser.add_argument(
         "--ollama-host",
         default=os.environ.get("OLLAMA_HOST", "http://localhost:11434"),
+    )
+    parser.add_argument(
+        "--max-tokens",
+        type=int,
+        help="Optional judge output-token limit (useful for long faithfulness traces).",
+    )
+    parser.add_argument("--question-id", help="Score only one question ID.")
+    parser.add_argument(
+        "--variant", choices=("vector", "hybrid"), help="Score only one variant."
     )
     parser.add_argument("--limit", type=int)
     parser.add_argument(
@@ -174,9 +190,20 @@ def main() -> None:
     args = parser.parse_args()
 
     records = _read_records(args.input)
+    if args.question_id:
+        records = [
+            record for record in records if record["question_id"] == args.question_id
+        ]
+    if args.variant:
+        records = [record for record in records if record["variant"] == args.variant]
     if args.limit is not None:
         records = records[: args.limit]
-    scorers = _build_scorers(args.metrics, args.judge_model, args.ollama_host)
+    scorers = _build_scorers(
+        args.metrics,
+        args.judge_model,
+        args.ollama_host,
+        args.max_tokens,
+    )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.no_resume:

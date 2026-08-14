@@ -5,6 +5,12 @@ This evaluation compares the same frozen Architecture2 corpus in two modes:
 - `vector`: Chroma concept-note retrieval only (`use_graph=false`)
 - `hybrid`: the same vector results plus one-hop Neo4j expansion
 
+Use the shared project environment for both architectures:
+
+```bash
+conda activate ece1508
+```
+
 ## 1. Prepare reviewed questions
 
 Copy `evaluation/questions.example.jsonl` to `evaluation/questions.jsonl`. Every answer and
@@ -24,9 +30,9 @@ python -m evaluation.experiment \
 ```
 
 The command checkpoints each question/variant record to
-`output/evaluation/raw_results.jsonl`. It records the ordered context text and IDs, separates
-vector from graph additions, validates model-reported `used_source_ids`, and records latency by
-stage. Re-running resumes completed pairs unless `--no-resume` is supplied.
+`output/architecture2/backend/evaluation/raw_results.jsonl`. It records the ordered context text
+and IDs, separates vector from graph additions, validates model-reported `used_source_ids`, and
+records latency by stage. Re-running resumes completed pairs unless `--no-resume` is supplied.
 
 ## 3. Score with Ragas
 
@@ -34,14 +40,15 @@ Install `backend/requirements-evaluation.txt`, preferably with a judge model tha
 from the answer model. For a local Ollama judge:
 
 ```bash
-export RAGAS_JUDGE_MODEL=your-independent-judge-model
+export RAGAS_JUDGE_MODEL=gemma3:4b
 python -m evaluation.score_with_ragas \
   --metrics faithfulness factual_correctness context_precision context_recall
 ```
 
-Outputs are written to `output/evaluation/` as JSONL, CSV, and aggregate JSON. The deterministic
-ID precision/recall in the raw experiment is the authoritative retrieval measurement when gold
-concept IDs are available; Ragas provides complementary LLM-judged answer and context metrics.
+Outputs are written to `output/architecture2/backend/evaluation/` as JSONL, CSV, and aggregate
+JSON. The deterministic ID precision/recall in the raw experiment is the authoritative retrieval
+measurement when gold concept IDs are available; Ragas provides complementary LLM-judged answer
+and context metrics.
 
 Ragas faithfulness checks the answer against generated concept notes, not directly against the
 PDF. Concept-note-to-PDF faithfulness remains a separate ingestion/extraction evaluation.
