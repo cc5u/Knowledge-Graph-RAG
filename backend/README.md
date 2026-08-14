@@ -135,8 +135,13 @@ Gemma judge:
 
 ```bash
 python -m evaluation.score_architecture1_with_ragas \
-  --metrics faithfulness factual_correctness context_precision context_recall
+  --metrics faithfulness factual_correctness context_precision context_recall \
+  --judge-model gemma3:4b
 ```
+
+For a judge row that reaches its output limit, rerun only that row with
+`--question-id`, `--variant`, and a larger `--max-tokens` value instead of
+discarding the completed evaluation.
 
 ## Safety scope
 
