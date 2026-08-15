@@ -14,4 +14,4 @@ services:
       - |
         set -e
         python -c "import torch; assert torch.cuda.is_available(), 'CUDA is not available inside the worker container'"
-        exec rq worker --url redis://redis:6379/0 --name indexing-worker indexing
+        exec rq worker --url redis://redis:6379/0 indexing

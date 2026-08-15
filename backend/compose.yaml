@@ -57,7 +57,9 @@ services:
     <<: *backend-service
     # The portable base profile is CPU-only. compose.nvidia.yaml enables CUDA.
     # One RQ worker intentionally serializes corpus-wide index rebuilds.
-    command: rq worker --url redis://redis:6379/0 --name indexing-worker indexing
+    # Let RQ generate a fresh UUID name on every process start. A fixed name can remain
+    # registered in Redis after an interrupted container and block an immediate restart.
+    command: rq worker --url redis://redis:6379/0 indexing
 
   redis:
     image: redis:7-alpine

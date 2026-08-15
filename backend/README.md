@@ -19,6 +19,9 @@ The worker count is intentionally one. Entity resolution, Chroma synchronization
 synchronization treat the complete extractor output as the corpus source of truth, so two
 indexing jobs must not rebuild those stores concurrently.
 
+RQ assigns the worker a fresh UUID name on each process start. This allows the container to
+restart immediately even if Redis still retains the registration of an interrupted worker.
+
 ## Docker setup
 
 Docker Compose runs FastAPI, one worker, Redis, and Neo4j. Ollama should normally run on the
